@@ -43,6 +43,7 @@ To play anywhere, host the `herolines/` folder on any static host, for example G
 | Ignis, Pyromancer | INT | Burst caster: fireball, flame wave with burn, burning attacks, Meteor Rain |
 | Seraphine, Frost Oracle | INT | Control caster: frost nova, blizzard, mana/spell-amp aura, Glacial Tomb |
 
+- **Art styles:** heroes and creeps are painted procedurally (textured metal, cloth, leather, fur, hair, wood, stone) with spring-driven motion. The default is an angled 3/4 view; a top-down style can be chosen with the "Hero art" button on the main or pause menu. Model sheets: `tools/heroes-angled.html`, `tools/creeps-angled.html`, `tools/heroes.html`.
 - **Creeps** have different traits: armored golems resist attacks, wraiths resist spells, shamans heal, harpies and drakes fly straight to the gate, archers shoot from range, and bosses cost 4–5 lives.
 - **Items:** 30 items in 3 tiers (tiers 2 and 3 unlock at waves 5 and 10), plus potions and permanent stat tomes. Items sell back for half price.
 - **AI opponent:** Easy, Normal or Hard. The AI defends with its own hero, levels skills, follows a build order and splits its gold between sends and items.
@@ -62,7 +63,10 @@ js/data.js       heroes, abilities, creeps, waves, sends, items (all tuning numb
 js/game.js       simulation: units, combat, lanes, economy
 js/abilities.js  ability implementations + smart auto-targeting
 js/ai.js         AI opponent
-js/art.js        procedural terrain, creature sprites, hero drawing
+js/art.js        procedural terrain + top-down creature sprites
+js/heroart.js    painted top-down heroes + shared material/texture kit
+js/heroangled.js painted angled (3/4) heroes + art-style setting
+js/creepangled.js painted angled (3/4) creeps
 js/render.js     camera, particles, spell effects, HUD-in-world
 js/audio.js      Web Audio synthesized sound effects
 js/ui.js         menus, HUD, touch controls, shop

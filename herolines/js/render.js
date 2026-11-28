@@ -236,7 +236,74 @@ const Render = (() => {
     ctx.globalAlpha = 1;
   }
 
+  // angled (3/4) creeps: upright painted sprite at the creep's feet
+  const feetY = c => c.y + c.r * 0.45;
+  function creepTop(c) {
+    const fly = c.flying ? 24 + Math.sin(c.anim * 3) * 4 : 0;
+    if (!HeroStyle.angled) return c.y - c.r - fly;
+    const spr = CreepAngled.sprite(c.type, 0);
+    return feetY(c) + spr.top - fly;
+  }
+  function drawCreepAngled(c) {
+    const fly = c.flying ? 26 + Math.sin(c.anim * 3) * 4 : 0;
+    const moving = c.stun <= 0 && c.animAtk <= 0;
+    const frame = moving ? Math.floor(c.anim * (c.flying ? 6 : 5)) % 2 : 0;
+    const spr = CreepAngled.sprite(c.type, frame);
+    // smooth turn toward travel direction
+    const want = Math.cos(c.facing) < -0.2 ? -1 : Math.cos(c.facing) > 0.2 ? 1 : (c._fl > 0 ? 1 : -1);
+    c._fl = c._fl === undefined ? want : c._fl + (want - c._fl) * 0.18;
+    const fy = feetY(c);
+    if (c.sentBy >= 0) {
+      ctx.strokeStyle = 'rgba(255,120,60,0.75)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(c.x, fy, c.r * 0.95, c.r * 0.42, 0, 0, TAU); ctx.stroke();
+    }
+    if (c.slows.length) {
+      ctx.fillStyle = 'rgba(110,190,255,0.28)';
+      ctx.beginPath(); ctx.ellipse(c.x, fy, c.r * 1.1, c.r * 0.5, 0, 0, TAU); ctx.fill();
+    }
+    const top = spr.top;
+    if (c.boss) ctx.drawImage(Art.glow('rgba(255,60,40,0.35)'), c.x - c.r * 2, fy + top * 0.5 - c.r * 2 - fly, c.r * 4, c.r * 4);
+    const bob = moving && !c.flying ? Math.abs(Math.sin(c.anim * 10)) * 1.8 : 0;
+    const lunge = c.animAtk > 0 ? Math.sin(c.animAtk * Math.PI) * 6 : 0;
+    const sq = moving && !c.flying ? Math.abs(Math.sin(c.anim * 10)) * 0.04 : (c.animAtk > 0 ? Math.sin(c.animAtk * Math.PI) * 0.06 : 0);
+    ctx.save();
+    ctx.translate(c.x + lunge * Math.sign(c._fl), fy - fly - bob);
+    if (moving) ctx.rotate(Math.sin(c.anim * 5) * 0.03);
+    ctx.scale(spr.scale * c._fl * (1 + sq * 0.5), spr.scale * (1 - sq));
+    if (spr.ghost) ctx.globalAlpha = 0.82;
+    ctx.drawImage(spr.c, spr.x, spr.y, spr.w, spr.h);
+    if (c.hitFlash > 0) {
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45;
+      ctx.drawImage(spr.c, spr.x, spr.y, spr.w, spr.h);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    const mid = fy + top * 0.5 - fly;
+    if (c.stun > 0) {
+      if (c.stunKind === 'freeze') {
+        const s = c.r * 1.25, y = mid;
+        const g = ctx.createLinearGradient(c.x - s, y - s, c.x + s, y + s);
+        g.addColorStop(0, 'rgba(230,250,255,0.7)'); g.addColorStop(1, 'rgba(120,200,255,0.42)');
+        ctx.fillStyle = g; ctx.strokeStyle = 'rgba(240,252,255,0.95)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(c.x - s, y - s * 0.7); ctx.lineTo(c.x - s * 0.3, y - s * 1.3); ctx.lineTo(c.x + s * 0.9, y - s);
+        ctx.lineTo(c.x + s, y + s); ctx.lineTo(c.x - s * 0.8, y + s * 1.05); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else {
+        for (let i = 0; i < 3; i++) {
+          const a = time * 5 + i * TAU / 3;
+          ctx.drawImage(Art.glow('rgba(255,230,90,0.9)'), c.x + Math.cos(a) * c.r * 0.7 - 5, fy + top - fly - 6 + Math.sin(a) * 4 - 5, 10, 10);
+        }
+      }
+    }
+    if (c.burns.length && Math.random() < 0.35) P({ x: c.x + U.rand(-c.r * 0.5, c.r * 0.5), y: mid + U.rand(-6, 6), vz: U.rand(40, 90), life: 0.45, size: U.rand(5, 9), color: 'rgba(255,120,30,0.85)', mode: 'glow' });
+    if (c.type === 'wraith' && Math.random() < 0.18) P({ x: c.x + U.rand(-8, 8), y: fy - 4, vz: 20, life: 0.7, size: 7, color: 'rgba(150,230,255,0.6)', mode: 'glow' });
+    if (c.type === 'golem' && Math.random() < 0.04) P({ x: c.x, y: mid, vz: 20, life: 0.6, size: 6, color: 'rgba(120,240,255,0.6)', mode: 'glow' });
+    if (c.type === 'shaman' && Math.random() < 0.1) P({ x: c.x + c._fl * c.r * 0.7, y: fy + top * 0.9, vz: 30, life: 0.6, size: 5, color: 'rgba(120,255,220,0.7)', mode: 'glow' });
+    if ((c.type === 'drake' || c.type === 'dragon') && Math.random() < 0.1) P({ x: c.x + c._fl * c.r * 1.2, y: fy + top * 0.7 - fly, vz: 20, life: 0.4, size: 6, color: 'rgba(255,120,40,0.7)', mode: 'glow' });
+  }
+
   function drawCreep(c) {
+    if (HeroStyle.angled) return drawCreepAngled(c);
     const fly = c.flying ? 24 + Math.sin(c.anim * 3) * 4 : 0;
     const moving = c.stun <= 0 && c.animAtk <= 0;
     const spr = Art.creepSprite(c.type, moving ? Math.floor(c.anim * (c.flying ? 6 : 5)) % 2 : 0);
@@ -559,6 +626,17 @@ const Render = (() => {
           break;
         case 'death': {
           if (k > 0.6) break;
+          if (HeroStyle.angled) {
+            const sp = CreepAngled.sprite(f.type, 0), dir = Math.cos(f.ang) < 0 ? -1 : 1;
+            ctx.save(); ctx.globalAlpha = 0.85 * (1 - k / 0.6);
+            ctx.translate(f.x, f.y + f.r * 0.45); ctx.rotate(-dir * Math.min(1.4, k * 5));
+            ctx.scale(sp.scale * dir, sp.scale * (1 - k * 0.3));
+            ctx.filter = 'brightness(0.55)';
+            ctx.drawImage(sp.c, sp.x, sp.y, sp.w, sp.h);
+            ctx.filter = 'none';
+            ctx.restore();
+            break;
+          }
           const spr = Art.creepSprite(f.type, 0), s = spr.span * (1 - k * 0.6);
           ctx.save(); ctx.globalAlpha = 0.7 * (1 - k / 0.6);
           ctx.translate(f.x, f.y); ctx.rotate(f.ang + k * 2);
@@ -728,9 +806,10 @@ const Render = (() => {
       ctx.setLineDash([]);
     }
 
-    for (const c of L.creeps) if (!c.flying) drawShadow(c.x, c.y, c.r);
+    const ang = HeroStyle.angled;
+    for (const c of L.creeps) if (!c.flying) drawShadow(c.x, ang ? c.y + c.r * 0.5 : c.y, ang ? c.r * 0.85 : c.r);
     if (h.alive) drawShadow(h.x, h.y, h.r * h.size * 1.1);
-    for (const c of L.creeps) if (c.flying) drawShadow(c.x, c.y + 10, c.r * 0.85, 12, 0.6);
+    for (const c of L.creeps) if (c.flying) drawShadow(c.x, (ang ? c.y + c.r * 0.5 : c.y + 10), c.r * 0.85, 12, 0.6);
 
     const ground = L.creeps.filter(c => !c.flying).sort((a, b) => a.y - b.y);
     for (const c of ground) drawCreep(c);
@@ -751,8 +830,8 @@ const Render = (() => {
     ctx.textAlign = 'center';
     for (const c of L.creeps) {
       if (c.hp >= c.maxHp && !c.boss) continue;
-      const w = c.boss ? 76 : Math.max(26, c.r * 2), fy = c.flying ? 26 : 0;
-      const y = c.y - c.r - 13 - fy;
+      const w = c.boss ? 76 : Math.max(26, c.r * 2);
+      const y = creepTop(c) - 9;
       bar(c.x - w / 2, y, w, c.boss ? 6 : 4, c.hp / c.maxHp, c.boss ? '#e8463a' : hpColor(c.hp / c.maxHp), c.boss ? 10 : 0);
       if (c.boss) {
         ctx.font = '800 12px system-ui, sans-serif';

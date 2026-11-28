@@ -55,6 +55,7 @@
       UI.initHudButtons();
       UI.initInput(canvas);
       newDemo();
+      CreepAngled.prewarm();
       document.getElementById('loading').classList.add('hidden');
       requestAnimationFrame(frame);
     } catch (e) {

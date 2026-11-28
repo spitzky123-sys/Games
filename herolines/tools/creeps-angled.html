@@ -1,0 +1,22 @@
+<!doctype html><html><body style="margin:0;background:#46703a">
+<canvas id="c" width="1500" height="900"></canvas>
+<script src="../js/data.js"></script><script src="../js/util.js"></script><script src="../js/art.js"></script>
+<script src="../js/heroart.js"></script><script src="../js/heroangled.js"></script><script src="../js/creepangled.js"></script>
+<script>
+// Model sheet: every angled creep, walk frames 0 and 1, plus send-bar icon.
+const c = document.getElementById('c'), x = c.getContext('2d');
+x.font = 'bold 14px sans-serif'; x.fillStyle = '#fff';
+CreepAngled.types.forEach((t, i) => {
+  const col = i % 5, row = Math.floor(i / 5);
+  const ox = 40 + col * 295, oy = 250 + row * 290;
+  const big = CREEPS[t].radius > 25 ? 1.5 : 2.6;
+  for (const f of [0, 1]) {
+    const p = CreepAngled.sprite(t, f), k = p.scale * big;
+    x.save(); x.translate(ox + 60 + f * 115, oy);
+    x.drawImage(Art.soft('rgba(0,0,0,0.5)'), -CREEPS[t].radius * big, -6, CREEPS[t].radius * 2 * big, 14);
+    x.scale(k, k); x.drawImage(p.c, p.x, p.y, p.w, p.h); x.restore();
+  }
+  x.drawImage(CreepAngled.icon(t, 54), ox + 210, oy - 50);
+  x.fillStyle = '#fff'; x.fillText(CREEPS[t].name, ox + 10, oy + 26);
+});
+</script></body></html>

@@ -161,7 +161,7 @@ const UI = (() => {
     for (const s of SENDS) {
       const c = document.createElement('button');
       c.className = 'send';
-      c.appendChild(Art.creepIcon(s.creep, 76));
+      c.appendChild(HeroStyle.angled ? CreepAngled.icon(s.creep, 76) : Art.creepIcon(s.creep, 76));
       c.insertAdjacentHTML('beforeend', `<span class="cost">${s.cost}</span><span class="inc">+${s.income}</span><span class="stock"></span>${s.count > 1 ? `<span class="cnt">×${s.count}</span>` : ''}<div class="rst"></div>`);
       c.dataset.lock = 'W' + s.unlock;
       bindSend(c, s);
@@ -410,7 +410,7 @@ const UI = (() => {
     let best = null, bd = Infinity;
     for (const c of h.lane.creeps) {
       if (!c.alive) continue;
-      const d = U.dist(w.x, w.y, c.x, c.y - (c.flying ? 24 : 0));
+      const d = U.dist(w.x, w.y, c.x, c.y - (c.flying ? 24 : 0) - (HeroStyle.angled ? c.r * 0.6 : 0));
       if (d < c.r + 34 && d < bd) { bd = d; best = c; }
     }
     if (best) { h.cmd = { type: 'attack', target: best }; h.target = best; }
