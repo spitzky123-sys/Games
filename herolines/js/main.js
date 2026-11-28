@@ -88,6 +88,12 @@
   requestAnimationFrame(() => setTimeout(boot, 30));
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => reg.update()).catch(() => {});
+    // when a new version takes over, reload once so the player gets it straight away
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded || game) return; // never interrupt a match
+      reloaded = true; location.reload();
+    });
   }
 })();

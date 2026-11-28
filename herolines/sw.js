@@ -1,5 +1,5 @@
 // Offline cache (network-first so updates show up immediately when online)
-const CACHE = 'lanebreakers-v8';
+const CACHE = 'lanebreakers-2026.11.28-1';
 const ASSETS = ['./', './index.html', './css/style.css', './manifest.webmanifest',
   './js/data.js', './js/util.js', './js/game.js', './js/abilities.js', './js/ai.js',
   './js/art.js', './js/heroart.js', './js/heroangled.js', './js/creepangled.js', './js/render.js', './js/audio.js', './js/ui.js', './js/main.js',
@@ -13,7 +13,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    // always revalidate with the server so new versions appear immediately
+    fetch(e.request, { cache: 'no-cache' }).then(r => {
       if (r.ok && new URL(e.request.url).origin === location.origin) {
         const copy = r.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));
