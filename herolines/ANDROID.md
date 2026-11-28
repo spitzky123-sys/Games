@@ -58,6 +58,28 @@ Run on an emulator or a USB-connected phone. Watching an ad from **Free coins**,
 - **Consent (EU/UK)**: use Google's UMP consent form. The AdMob plugin exposes `requestConsentInfo()` / `showConsentForm()`; call them before the first ad in `Ads.init()`.
 - **Release build**: in Android Studio, *Build → Generate Signed App Bundle* (`.aab`) and upload it to a testing track first.
 
+## 7. In-app purchases (gems, Starter Pack, Remove Ads)
+Purchases go through **Google Play Billing** using **RevenueCat** (free up to a revenue threshold; handles receipts and restores).
+1. `npm install @revenuecat/purchases-capacitor && npx cap sync android`
+2. In **Play Console → Monetize → Products → In-app products**, create these product IDs (prices are set there and shown in-game automatically):
+
+   | Product ID | Type | Grants | Suggested price |
+   |---|---|---|---|
+   | `gems_100` | Consumable | 100 gems | $0.99 |
+   | `gems_550` | Consumable | 550 gems | $4.99 |
+   | `gems_1200` | Consumable | 1200 gems | $9.99 |
+   | `starter_pack` | One-time | 300 gems + 2000 coins | $2.99 |
+   | `remove_ads` | One-time | Ad rewards without watching ads | $3.99 |
+
+3. Create a **RevenueCat** project, connect your Play app (service-account credentials), and import the products.
+4. Copy RevenueCat's **Google API key** into `REVENUECAT_API_KEY` in `js/billing.js`.
+5. Test with a **license tester** account (Play Console → Setup → License testing) on an internal testing track — testers are not charged.
+6. The Store shows a **Restore purchases** button in the app for one-time products after a reinstall.
+
+In the browser the Store's purchase buttons are disabled. Add `?testpurchases=1` to the URL to try the purchase flow with free test purchases.
+
+**Security note:** gems and coins are stored on the device and purchases are granted on the device. Before a wide launch, add cloud save and server-side purchase validation (RevenueCat webhooks) so currency can't be edited or duplicated.
+
 ## Notes
 - Progress is saved on the device. Before launch, consider cloud save (e.g. Firebase) so players keep progress when changing phones.
 - In-app purchases (skins, "Remove Ads") on Google Play must use **Google Play Billing**; RevenueCat (`@revenuecat/purchases-capacitor`) is the easiest way to add it later.

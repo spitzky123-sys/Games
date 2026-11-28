@@ -100,7 +100,7 @@ const Profile = (() => {
     const items = Object.keys(ITEM_UNLOCK).filter(id => ITEM_UNLOCK[id].level === L);
     const relics = Object.keys(RELIC_UNLOCK).filter(id => RELIC_UNLOCK[id].level === L);
     const big = L % 5 === 0;
-    return { coins: (big ? 300 : 50 + 10 * L), heroes, items, relics };
+    return { coins: (big ? 300 : 50 + 10 * L), gems: big ? 15 : 0, heroes, items, relics };
   }
 
   // ------------------------------------------------------------- state
@@ -115,6 +115,7 @@ const Profile = (() => {
     mastery: {}, talents: {},
     items: [], relics: Object.keys(RELIC_UNLOCK).filter(id => RELIC_UNLOCK[id].free), relic: 'coinpurse',
     campaign: {}, ach: {},
+    gems: 0, skins: {}, skinSel: {}, trails: ['none'], trail: 'none', noAds: false, purchases: [],
   });
   let S = fresh();
   try {
@@ -158,8 +159,8 @@ const Profile = (() => {
     while (S.xp >= xpForLevel(S.level)) {
       S.xp -= xpForLevel(S.level);
       S.level++;
-      const r = levelReward(S.level), got = { level: S.level, coins: r.coins, heroes: [] };
-      S.coins += r.coins;
+      const r = levelReward(S.level), got = { level: S.level, coins: r.coins, gems: r.gems, heroes: [] };
+      S.coins += r.coins; S.gems += r.gems;
       for (const h of r.heroes) {
         if (isUnlocked(h)) { S.coins += 300; got.coins += 300; got.refund = true; } // already bought it: compensate
         else { S.heroes.push(h); got.heroes.push(h); }
@@ -279,6 +280,31 @@ const Profile = (() => {
     S.ach[id] = true; S.coins += a.coins; save(); return a.coins;
   }
 
+  // ------------------------------------------------------------- cosmetics + purchases
+  const ownsSkin = (id, sk) => sk === 'default' || (S.skins[id] || []).includes(sk);
+  const skinFor = id => (S.skinSel[id] && ownsSkin(id, S.skinSel[id]) ? S.skinSel[id] : 'default');
+  function buySkin(id, sk, cur) {
+    const def = Cosmetics.skin(id, sk);
+    if (!def || ownsSkin(id, sk) || !def[cur]) return false;
+    if (cur === 'coins' ? S.coins < def.coins : S.gems < def.gems) return false;
+    if (cur === 'coins') S.coins -= def.coins; else S.gems -= def.gems;
+    (S.skins[id] = S.skins[id] || []).push(sk); S.skinSel[id] = sk; save(); return true;
+  }
+  function equipSkin(id, sk) { if (ownsSkin(id, sk)) { S.skinSel[id] = sk; save(); } }
+  const ownsTrail = id => S.trails.includes(id);
+  function buyTrail(id, cur) {
+    const def = Cosmetics.trail(id);
+    if (!def || ownsTrail(id) || !def[cur]) return false;
+    if (cur === 'coins' ? S.coins < def.coins : S.gems < def.gems) return false;
+    if (cur === 'coins') S.coins -= def.coins; else S.gems -= def.gems;
+    S.trails.push(id); S.trail = id; save(); return true;
+  }
+  function equipTrail(id) { if (ownsTrail(id)) { S.trail = id; save(); } }
+  function addGems(n) { S.gems += Math.round(n); save(); }
+  function setNoAds(v) { S.noAds = !!v; save(); }
+  const hasPurchased = id => S.purchases.includes(id);
+  function markPurchased(id) { if (!hasPurchased(id)) { S.purchases.push(id); save(); } }
+
   // ------------------------------------------------------------- end of match
   // m: { win, wave, kills, sent, bosses, casts, gold, primary, diff, map }
   function matchEnd(m) {
@@ -313,7 +339,7 @@ const Profile = (() => {
       campaign = { stage: m.stage, name: st.name, stars, prev, bonus: 0 };
       if (stars > prev) {
         S.campaign[m.stage] = stars;
-        if (prev === 0) campaign.bonus += st.reward;            // first clear
+        if (prev === 0) { campaign.bonus += st.reward; if (m.stage % 5 === 4) { campaign.gems = 10; S.gems += 10; } } // first clear
         if (stars === 3) campaign.bonus += 100;                  // perfect clear (first time)
         S.coins += campaign.bonus;
       }
@@ -328,6 +354,8 @@ const Profile = (() => {
     get level() { return S.level; }, get xp() { return S.xp; }, get coins() { return S.coins; },
     get xpNeed() { return xpForLevel(S.level); }, get stats() { return S.stats; }, get loginStreak() { return S.login.streak; },
     get rerolled() { return S.quests.rerolled; },
+    get gems() { return S.gems; }, get noAds() { return S.noAds; }, get trail() { return ownsTrail(S.trail) ? S.trail : 'none'; },
+    ownsSkin, skinFor, buySkin, equipSkin, ownsTrail, buyTrail, equipTrail, addGems, setNoAds, hasPurchased, markPurchased,
     ITEM_UNLOCK, RELIC_UNLOCK, MASTERY, TALENT_RANKS, MASTERY_COINS, CAMPAIGN,
     get relic() { return hasRelic(S.relic) ? S.relic : 'coinpurse'; }, get items() { return S.items.slice(); },
     hasItem, hasRelic, buyItem, buyRelic, selectRelic,

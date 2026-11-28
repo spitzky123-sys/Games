@@ -442,3 +442,23 @@ button:disabled { opacity: 0.45; filter: grayscale(0.6); }
 .rwCamp, .rwMast { margin-top: 6px; font-size: 13px; font-weight: 700; } .rwCamp { color: #ffe9a8; } .rwMast { color: #cfe6ff; }
 .item.locked .id { color: #ffb36a; }
 @media (max-width: 760px) { .campGrid { grid-template-columns: repeat(3, 1fr); } .campDetail { grid-template-columns: 1fr; } }
+
+/* ------------------------------------------------ step 3: store */
+.pbGems { margin-left: 10px; color: #8fe3ff; } .mGems { color: #8fe3ff; margin-left: 8px; }
+.storeBtn { background: linear-gradient(#7a4a1a, #3a2208); border-color: var(--gold); }
+.storeTabs { margin-bottom: 8px; }
+.storeHeroes { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; touch-action: pan-x; }
+.sHero { display: flex; flex-direction: column; align-items: center; padding: 4px 6px; font-size: 11px; font-weight: 700; flex: none; }
+.sHero canvas { width: 44px; height: 44px; border-radius: 8px; } .sHero.on { border: 2px solid var(--gold); }
+.skinGrid, .trailGrid, .gemGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 6px; }
+.skinCard, .trailCard, .gemCard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 8px; border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(233, 196, 106, 0.12), transparent 70%), linear-gradient(#2c2142, #181127); border: 1px solid rgba(233, 196, 106, 0.25); }
+.skinCard canvas { width: 110px; height: 134px; } .skinCard small, .trailCard small, .gemCard small { color: var(--muted); font-size: 11px; }
+.skinCard.eq, .trailCard.eq, .gemCard.eq { border: 2px solid #9cf07a; }
+.skinBtns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.buyBtn { padding: 5px 10px; font-weight: 800; color: var(--gold); font-size: 13px; } .buyBtn.gem { color: #8fe3ff; }
+.eqTag { color: #9cf07a; font-weight: 800; font-size: 12px; }
+.swatch { width: 70px; height: 70px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.2); margin: 6px; }
+.gemIcon { font-size: 36px; } .gemTag { position: absolute; top: -6px; right: -4px; background: #e0383a; color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; }
+.buyReal { padding: 6px 16px; font-size: 15px; }
+.warnHint { color: #ffcf7a; }

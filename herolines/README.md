@@ -39,6 +39,12 @@ To play anywhere, host the `herolines/` folder on any static host, for example G
 - **Campaign:** 15 stages vs the AI with rule twists, 1–3 stars, first-clear and 3-star rewards.
 - **Achievements:** 20 lifetime goals paying coins.
 
+### Step 3 cosmetics store
+- **Skins:** per hero — Classic, two material recolours (coins / gems) and the Holiday costume (gems), previewed and equipped in the Store.
+- **Trails:** glowing auras + footstep trails (coins / gems).
+- **Gems:** premium currency (also earned: 15 every 5 levels, 10 for first clears of campaign stages 5/10/15).
+- **Offers:** gem packs, Starter Pack, Remove Ads (ad rewards granted instantly) via Google Play Billing + RevenueCat (`js/billing.js`, see ANDROID.md). Browser test mode: `?testpurchases=1`.
+
 ## Game systems
 - **Waves:** a creep wave arrives every 36s in both lanes. Every 5th wave is a boss. After wave 20 the waves escalate sharply so that games end (usually 15–25 minutes).
 - **Economy:** gold comes from kills and from income paid every 15s. Each send costs gold, permanently adds income and uses one stock charge; charges refill over time. Higher send tiers unlock as waves progress.
@@ -81,6 +87,8 @@ js/heroart.js    shared material/texture painting kit
 js/heroangled.js painted angled (3/4) heroes
 js/creepangled.js painted angled (3/4) creeps
 js/xmas.js       Winter Holiday theme: names, hero + creep art
+js/cosmetics.js  skins + trails catalogue
+js/billing.js    in-app purchases (Google Play Billing via RevenueCat)
 js/profile.js    player profile: level, coins, unlocks, quests, login rewards
 js/ads.js        rewarded ads (AdMob in the app, placeholder in the browser)
 js/meta.js       menu progression screens + results rewards

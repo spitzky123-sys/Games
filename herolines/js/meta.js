@@ -28,6 +28,8 @@ const Meta = (() => {
     $('pbXp').style.width = (Profile.xp / Profile.xpNeed * 100).toFixed(1) + '%';
     $('pbXpText').textContent = `${Profile.xp} / ${Profile.xpNeed} XP`;
     $('pbCoinN').textContent = Profile.coins;
+    $('pbGemN').textContent = Profile.gems;
+    if ($('metaGems')) $('metaGems').textContent = Profile.gems;
     $('dotDaily').classList.toggle('hidden', !Profile.canClaimLogin());
     const qn = Profile.claimableQuests();
     $('dotQuests').classList.toggle('hidden', !qn);
@@ -58,6 +60,7 @@ const Meta = (() => {
     else if (current === 'armory') renderArmory(body);
     else if (current === 'achievements') renderAch(body);
     else if (current === 'talents') renderTalents(body);
+    else if (current === 'store') renderStore(body);
     refreshBar();
   }
 
@@ -93,7 +96,7 @@ const Meta = (() => {
         + r.items.map(id => `<div class="roadItem">${ITEM_BY_ID[id].icon}<b>${ITEM_BY_ID[id].name}</b></div>`).join('')
         + r.relics.map(id => `<div class="roadItem">${RELIC_BY_ID[id].icon}<b>${RELIC_BY_ID[id].name}</b></div>`).join('');
       html += `<div class="roadTile ${got ? 'got' : ''} ${next ? 'next' : ''} ${r.heroes.length || r.items.length || r.relics.length ? 'hero' : ''} ${L % 5 === 0 ? 'big' : ''}">
-        <div class="roadLv">${got ? '✓' : ''} Lv ${L}</div>${heroes}<div class="roadCoins">🪙 ${r.coins}</div></div>`;
+        <div class="roadLv">${got ? '✓' : ''} Lv ${L}</div>${heroes}<div class="roadCoins">🪙 ${r.coins}${r.gems ? `<br>💎 ${r.gems}` : ''}</div></div>`;
     }
     html += '</div>';
     body.innerHTML = html;
@@ -201,6 +204,69 @@ const Meta = (() => {
   }
   function openTalents(id) { talentHero = id; open('talents'); }
 
+  // ------------------------------------------------------------- store
+  let storeTab = 'skins', storeHero = null;
+  const priceBtns = (def, kind, key) => {
+    const b = [];
+    if (def.coins) b.push(`<button class="buyBtn" data-buy="${kind}" data-key="${key}" data-cur="coins" ${Profile.coins >= def.coins ? '' : 'disabled'}>🪙 ${def.coins}</button>`);
+    if (def.gems) b.push(`<button class="buyBtn gem" data-buy="${kind}" data-key="${key}" data-cur="gems" ${Profile.gems >= def.gems ? '' : 'disabled'}>💎 ${def.gems}</button>`);
+    return b.join('');
+  };
+  function renderStore(body) {
+    $('metaTitle').textContent = '🛍 Store';
+    storeHero = storeHero || HEROES[0].id;
+    let html = `<div class="tabs storeTabs">${[['skins', '🧥 Skins'], ['trails', '✨ Trails'], ['gems', '💎 Gems & offers']].map(([k, n]) =>
+      `<button data-tab="${k}" class="${storeTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    if (storeTab === 'skins') {
+      html += `<div class="storeHeroes">${HEROES.map(h => `<button class="sHero ${storeHero === h.id ? 'on' : ''}" data-hero="${h.id}"><canvas data-por="${h.id}" width="72" height="72"></canvas><span>${h.name}</span></button>`).join('')}</div>`;
+      html += `<div class="skinGrid">${Cosmetics.SKINS[storeHero].map(sk => {
+        const own = Profile.ownsSkin(storeHero, sk.id), eq = Profile.skinFor(storeHero) === sk.id;
+        return `<div class="skinCard ${eq ? 'eq' : ''}"><canvas data-skin="${sk.id}" width="180" height="220"></canvas><b>${sk.name}</b>
+          ${sk.holiday ? '<small>Winter costume — on every map</small>' : sk.free ? '<small>Default look</small>' : ''}
+          <div class="skinBtns">${eq ? '<span class="eqTag">✓ Equipped</span>' : own ? `<button data-equip="${sk.id}">Equip</button>` : priceBtns(sk, 'skin', sk.id)}</div></div>`;
+      }).join('')}</div>`;
+      if (!Profile.isUnlocked(storeHero)) html += `<p class="metaHint">${HERO_BY_ID[storeHero].name} is not unlocked yet — skins you buy now will be ready when you unlock them.</p>`;
+    } else if (storeTab === 'trails') {
+      html += `<p class="metaHint">A glowing aura and trail that follows your hero in every match.</p><div class="trailGrid">${Cosmetics.TRAILS.map(t => {
+        const own = Profile.ownsTrail(t.id), eq = Profile.trail === t.id;
+        const sw = t.color === 'rainbow' ? 'conic-gradient(red, orange, yellow, lime, cyan, blue, magenta, red)' : t.color ? `radial-gradient(circle, #fff 0%, ${t.color} 35%, transparent 70%)` : 'none';
+        return `<div class="trailCard ${eq ? 'eq' : ''}"><div class="swatch" style="background:${sw}"></div><b>${t.name}</b>
+          <div class="skinBtns">${eq ? '<span class="eqTag">✓ Equipped</span>' : own ? `<button data-trail="${t.id}">Equip</button>` : priceBtns(t, 'trail', t.id)}</div></div>`;
+      }).join('')}</div>`;
+    } else {
+      const mode = Billing.mode();
+      html += mode === 'off' ? `<p class="metaHint warnHint">Purchases are available in the Google Play version of the game.</p>`
+        : mode === 'test' ? `<p class="metaHint warnHint">TEST MODE — purchases here are free and only for testing.</p>` : '';
+      html += `<div class="gemGrid">${Billing.PRODUCTS.map(p => {
+        const owned = p.oneTime && Profile.hasPurchased(p.id);
+        return `<div class="gemCard ${owned ? 'eq' : ''}">${p.tag ? `<span class="gemTag">${p.tag}</span>` : ''}<div class="gemIcon">${p.icon}</div><b>${p.name}</b>
+          <small>${p.desc || [p.gems ? `💎 ${p.gems} gems` : '', p.coins ? `🪙 ${p.coins} coins` : ''].filter(Boolean).join(' + ')}</small>
+          ${owned ? '<span class="eqTag">✓ Owned</span>' : `<button class="big buyReal" data-product="${p.id}" ${mode === 'off' ? 'disabled' : ''}>${p.price}</button>`}</div>`;
+      }).join('')}</div>
+      <p class="metaHint">Gems are also earned by playing: 15 every 5 player levels and 10 for first clears of campaign stages 5, 10 and 15.</p>
+      ${mode === 'play' ? '<button id="btnRestore" class="ghost">Restore purchases</button>' : ''}`;
+    }
+    body.innerHTML = html;
+    body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { storeTab = b.dataset.tab; render(); });
+    body.querySelectorAll('[data-hero]').forEach(b => b.onclick = () => { storeHero = b.dataset.hero; render(); });
+    body.querySelectorAll('canvas[data-por]').forEach(c => c.getContext('2d').drawImage(HeroAngled.portrait(c.dataset.por, 72, Profile.skinFor(c.dataset.por)), 0, 0));
+    body.querySelectorAll('canvas[data-skin]').forEach(c => c.getContext('2d').drawImage(HeroAngled.fullBody(storeHero, 180, 220, c.dataset.skin), 0, 0));
+    body.querySelectorAll('[data-equip]').forEach(b => b.onclick = () => { Profile.equipSkin(storeHero, b.dataset.equip); Sfx.play('buy'); render(); });
+    body.querySelectorAll('[data-trail]').forEach(b => b.onclick = () => { Profile.equipTrail(b.dataset.trail); Sfx.play('buy'); render(); });
+    body.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+      const ok = b.dataset.buy === 'skin' ? Profile.buySkin(storeHero, b.dataset.key, b.dataset.cur) : Profile.buyTrail(b.dataset.key, b.dataset.cur);
+      if (ok) { Sfx.play('levelup'); toast('✨ Unlocked and equipped!', 'good'); render(); }
+    });
+    body.querySelectorAll('[data-product]').forEach(b => b.onclick = async () => {
+      const r = await Billing.buy(b.dataset.product);
+      if (r === 'ok') { Sfx.play('levelup'); toast('🎉 Purchase complete — thank you!', 'good'); }
+      else if (r === 'unavailable') toast('Purchases are available in the Google Play version', 'bad');
+      else if (r === 'error') toast('Purchase failed — please try again', 'bad');
+      render();
+    });
+    if ($('btnRestore')) $('btnRestore').onclick = async () => { const n = await Billing.restore(); toast(n ? `Restored ${n} purchase(s)` : 'Nothing to restore', n ? 'good' : ''); render(); };
+  }
+
   async function freeCoins() {
     if (Profile.freeChestLeft() <= 0) return toast('No more free coins today — come back tomorrow', 'bad');
     if (await Ads.showRewarded(`${Profile.FREE_CHEST.coins} free coins`)) { coinPop(Profile.claimFreeChest()); refreshBar(); }
@@ -219,8 +285,8 @@ const Meta = (() => {
         <div class="rwCoins">🪙 +<b id="rwCoinN">${r.coins}</b></div>
       </div>
       <button id="rwDouble" class="rwDouble">📺 Watch ad: double coins (+${r.coins})</button>
-      <div id="rwLevelUps">${lv.map(l => `<div class="rwLevelUp">⭐ LEVEL ${l.level}! 🪙 +${l.coins}${l.heroes.map(h => ` · 🔓 <b>${HERO_BY_ID[h].name}</b> unlocked!`).join('')}${(l.items || []).map(i => ` · 🔓 ${ITEM_BY_ID[i].name}`).join('')}${(l.relics || []).map(i => ` · 🔓 ${RELIC_BY_ID[i].name}`).join('')}${l.refund ? ' (bonus for already owning a hero)' : ''}</div>`).join('')}</div>
-      ${r.campaign ? `<div class="rwCamp">⚔ Stage ${r.campaign.stage + 1} · ${r.campaign.name}: <span class="stars">${stars(r.campaign.stars)}</span>${r.campaign.bonus ? ` · 🪙 +${r.campaign.bonus} stage reward` : ''}${r.campaign.stars && r.campaign.stage + 1 < Profile.CAMPAIGN.length && r.campaign.prev === 0 ? ' · next stage unlocked!' : ''}</div>` : ''}
+      <div id="rwLevelUps">${lv.map(l => `<div class="rwLevelUp">⭐ LEVEL ${l.level}! 🪙 +${l.coins}${l.gems ? ` 💎 +${l.gems}` : ''}${l.heroes.map(h => ` · 🔓 <b>${HERO_BY_ID[h].name}</b> unlocked!`).join('')}${(l.items || []).map(i => ` · 🔓 ${ITEM_BY_ID[i].name}`).join('')}${(l.relics || []).map(i => ` · 🔓 ${RELIC_BY_ID[i].name}`).join('')}${l.refund ? ' (bonus for already owning a hero)' : ''}</div>`).join('')}</div>
+      ${r.campaign ? `<div class="rwCamp">⚔ Stage ${r.campaign.stage + 1} · ${r.campaign.name}: <span class="stars">${stars(r.campaign.stars)}</span>${r.campaign.bonus ? ` · 🪙 +${r.campaign.bonus} stage reward` : ''}${r.campaign.gems ? ` 💎 +${r.campaign.gems}` : ''}${r.campaign.stars && r.campaign.stage + 1 < Profile.CAMPAIGN.length && r.campaign.prev === 0 ? ' · next stage unlocked!' : ''}</div>` : ''}
       ${r.mastery ? `<div class="rwMast">${HERO_BY_ID[r.mastery.heroId].name} mastery: rank <b>${r.mastery.after}</b> (+${r.mastery.xp})${r.mastery.ups.map(u => ` · ⭐ rank ${u.rank}${u.coins ? ` 🪙+${u.coins}` : ''}${u.talentTier >= 0 ? ' · ✨ new talent tier!' : ''}`).join('')}</div>` : ''}
       ${r.achReady ? `<div class="rwQuests">🏅 ${r.achReady} achievement reward${r.achReady > 1 ? 's' : ''} ready to claim</div>` : ''}
       ${r.completed.length ? `<div class="rwQuests">${r.completed.map(q => `📜 Quest complete: ${q.text} — claim 🪙${q.coins} in Quests`).join('<br>')}</div>` : ''}`;
@@ -252,6 +318,8 @@ const Meta = (() => {
     $('btnCampaign').onclick = () => open('campaign');
     $('btnArmory').onclick = () => open('armory');
     $('btnAch').onclick = () => open('achievements');
+    $('btnStore').onclick = () => open('store');
+    Billing.loadPrices();
     $('btnDaily').onclick = () => open('daily');
     $('btnQuests').onclick = () => open('quests');
     $('btnRoad').onclick = () => open('road');

@@ -212,10 +212,20 @@ const HeroAngled = (() => {
 
   const cache = {};
   const SETS = { classic: BUILD };
-  function get(id) {
+  // skin: 'default' follows the map theme; 'holiday' = winter costume; others re-paint with swapped materials
+  function get(id, skin) {
     const th = (typeof Theme !== 'undefined' && Theme.id) || 'classic';
-    const key = th + ':' + id;
-    if (!cache[key]) { K.tiles(); const set = SETS[th] || BUILD; cache[key] = (set[id] || BUILD[id])(); }
+    const sk = skin && skin !== 'default' ? skin : null;
+    const key = (sk ? 'skin:' + sk : th) + ':' + id;
+    if (!cache[key]) {
+      K.tiles();
+      if (sk === 'holiday') cache[key] = ((SETS.xmas || BUILD)[id] || BUILD[id])();
+      else if (sk && typeof Cosmetics !== 'undefined' && Cosmetics.skin(id, sk)) {
+        const mats = Cosmetics.skin(id, sk).mats || {}, saved = {};
+        for (const k in mats) { saved[k] = MAT[k]; MAT[k] = mats[k]; }
+        try { cache[key] = BUILD[id](); } finally { for (const k in saved) MAT[k] = saved[k]; }
+      } else { const set = SETS[th] || BUILD; cache[key] = (set[id] || BUILD[id])(); }
+    }
     return cache[key];
   }
   function addSet(name, builds) { SETS[name] = builds; }
@@ -259,7 +269,7 @@ const HeroAngled = (() => {
   // ---------------------------------------------------------------- draw
   // ctx origin at the hero's feet; height = world height of the figure
   function draw(ctx, h, t, height) {
-    const B = get(h.def.id);
+    const B = get(h.def.id, h.skin);
     const st = animate(h, t, B);
     const k = height / B.height;
     const bob = -Math.abs(Math.sin(st.ph)) * 2.2 * st.move;
@@ -315,15 +325,15 @@ const HeroAngled = (() => {
   }
 
   // ---------------------------------------------------------------- portraits
-  function portrait(defId, size) {
+  function portrait(defId, size, skin) {
     const c = Art.mk(size, size), x = c.getContext('2d');
     const def = HERO_BY_ID[defId];
     const bg = x.createRadialGradient(size * 0.45, size * 0.35, 2, size / 2, size / 2, size * 0.75);
     bg.addColorStop(0, Art.shadeColor(def.color, 0.12)); bg.addColorStop(1, Art.shadeColor(def.color, -0.8));
     x.fillStyle = bg; x.fillRect(0, 0, size, size);
     x.drawImage(Art.glow('rgba(255,240,210,0.3)'), size * 0.1, -size * 0.05, size * 0.8, size * 0.8);
-    const fake = { id: 'ap-' + defId, def, animAtk: 0, animCast: 0, moving: false, facing: 0, ms: 0 };
-    const B = get(defId);
+    const fake = { id: 'ap-' + defId, def, animAtk: 0, animCast: 0, moving: false, facing: 0, ms: 0, skin };
+    const B = get(defId, skin);
     x.save();
     x.translate(size * 0.45, size * 1.97);
     draw(x, fake, 0.6, size * 2.05 * B.height / 60);
@@ -333,9 +343,9 @@ const HeroAngled = (() => {
     x.fillStyle = v; x.fillRect(0, 0, size, size);
     return c;
   }
-  function fullBody(defId, w, hgt) {
+  function fullBody(defId, w, hgt, skin) {
     const c = Art.mk(w, hgt), x = c.getContext('2d');
-    const fake = { id: 'af-' + defId, def: HERO_BY_ID[defId], animAtk: 0, animCast: 0, moving: false, facing: 0, ms: 0 };
+    const fake = { id: 'af-' + defId, def: HERO_BY_ID[defId], animAtk: 0, animCast: 0, moving: false, facing: 0, ms: 0, skin };
     x.translate(w / 2, hgt * 0.92);
     x.drawImage(Art.soft('rgba(0,0,0,0.6)'), -w * 0.3, -w * 0.08, w * 0.6, w * 0.16);
     draw(x, fake, 0.6, hgt * 0.82);
@@ -344,4 +354,5 @@ const HeroAngled = (() => {
 
   return { draw, portrait, fullBody, get, addSet, face, leg };
 })();
-Art.heroPortrait = (defId, size) => HeroAngled.portrait(defId, size);
+// menu/HUD portraits show the player's equipped skin
+Art.heroPortrait = (defId, size) => HeroAngled.portrait(defId, size, typeof Profile !== 'undefined' ? Profile.skinFor(defId) : undefined);

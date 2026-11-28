@@ -351,6 +351,16 @@ const Render = (() => {
     if (h.hasBuff('bulwark')) ctx.drawImage(Art.glow('rgba(255,210,90,0.4)'), h.x - r * 2.4, h.y - r * 2.4, r * 4.8, r * 4.8);
     if (h.hasBuff('frenzy') || h.hasBuff('rampage')) ctx.drawImage(Art.glow('rgba(255,40,30,0.4)'), h.x - r * 2.4, h.y - r * 2.4, r * 4.8, r * 4.8);
     if (h.atFountain && h.hp < h.maxHp && Math.random() < 0.3) P({ x: h.x + U.rand(-14, 14), y: h.y, vz: 60, life: 0.7, size: 5, color: 'rgba(140,255,170,0.8)', mode: 'glow' });
+    // cosmetic trail / aura
+    if (h.trail && h.trail !== 'none' && typeof Cosmetics !== 'undefined') {
+      const tr = Cosmetics.trail(h.trail);
+      const col = tr.color === 'rainbow' ? `hsla(${Math.floor(time * 4) % 12 * 30},95%,65%,0.85)` : tr.color;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.45 + Math.sin(time * 3) * 0.12;
+      ctx.drawImage(Art.glow(col), h.x - r * 1.7, h.y - r * 0.6, r * 3.4, r * 1.7);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      if (Math.random() < (h.moving ? 0.7 : 0.15)) P({ x: h.x + U.rand(-r * 0.6, r * 0.6), y: h.y + r * 0.4, vz: U.rand(15, 50), life: U.rand(0.5, 1), size: U.rand(3, 6), color: col, mode: 'glow' });
+    }
     // footstep dust
     if (h.moving && Math.random() < 0.25) P({ x: h.x - Math.cos(h.facing) * r * 0.6, y: h.y - Math.sin(h.facing) * r * 0.6 + 6, life: 0.5, size: 7, color: 'rgba(150,130,95,0.35)', mode: 'soft', grow: 1 });
     if (h.hitFlash > 0) ctx.drawImage(Art.glow('rgba(255,40,40,0.55)'), h.x - r * 1.6, h.y - r * 3.4, r * 3.2, r * 3.6);

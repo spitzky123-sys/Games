@@ -38,6 +38,8 @@
     });
     demo = null;
     pauseReasons.clear();
+    game.players[0].hero.skin = Profile.skinFor(heroId);
+    game.players[0].hero.trail = Profile.trail;
     UI.buildHud(game);
     window.__game = game; // debug handle
     UI.toast(st ? `⚔ Stage ${stage + 1}: ${st.name}` : `You: ${HERO_BY_ID[heroId].name} vs ${HERO_BY_ID[foe].name} (${diff})`, 'big');

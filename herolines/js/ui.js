@@ -75,7 +75,7 @@ const UI = (() => {
         <button id="btnTalents" class="ghost">✨ Talents ${tal}/3</button></div>`);
       $('btnTalents').onclick = () => Meta.openTalents(h.id);
     }
-    const fig = HeroAngled.fullBody(h.id, 220, 280);
+    const fig = HeroAngled.fullBody(h.id, 220, 280, Profile.skinFor(h.id));
     fig.style.width = '110px'; fig.style.height = '140px';
     $('hdFig').appendChild(fig);
   }
@@ -454,7 +454,7 @@ const UI = (() => {
     if (enemy) $('viewName').textContent = vh.def.name;
     if (portraitFor !== vh) {
       portraitFor = vh;
-      const pc = Art.heroPortrait(vh.def.id, 112), x = $('portrait').getContext('2d');
+      const pc = HeroAngled.portrait(vh.def.id, 112, vh.skin), x = $('portrait').getContext('2d');
       x.clearRect(0, 0, 112, 112); x.drawImage(pc, 0, 0);
       setText($('heroName'), (enemy ? 'Enemy · ' : '') + `${vh.def.name} · ${vh.def.title}`);
       $('heroPanel').classList.toggle('enemy', enemy);

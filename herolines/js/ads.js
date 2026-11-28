@@ -68,6 +68,7 @@ const Ads = (() => {
 
   let busy = false;
   async function showRewarded(placement) {
+    if (Profile.noAds) return true; // "Remove Ads" purchase: rewards are granted instantly
     if (busy) return false;
     busy = true;
     try {
