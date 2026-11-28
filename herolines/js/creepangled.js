@@ -256,11 +256,14 @@ const CreepAngled = (() => {
   D.dragon = { n: 24, b: D.drake.b, draw: (x, f) => D.drake.draw(x, f, true) };
 
   const cache = {};
+  const SETS = { classic: D };
+  const design = type => { const th = (typeof Theme !== 'undefined' && Theme.id) || 'classic'; return ((SETS[th] || D)[type]) || D[type]; };
   function sprite(type, frame) {
-    const key = type + frame;
+    const th = (typeof Theme !== 'undefined' && Theme.id) || 'classic';
+    const key = th + type + frame;
     if (cache[key]) return cache[key];
     K.tiles();
-    const d = D[type], b = d.b;
+    const d = design(type), b = d.b;
     const p = K.part(b[0], b[1], b[2], b[3], x => d.draw(x, frame));
     p.scale = CREEPS[type].radius / d.n;
     p.top = b[1] * p.scale;
@@ -269,7 +272,7 @@ const CreepAngled = (() => {
   }
   function icon(type, size) {
     const c = Art.mk(size, size), x = c.getContext('2d');
-    const p = sprite(type, 0), d = D[type];
+    const p = sprite(type, 0), d = design(type);
     const w = d.b[2] - d.b[0], h = d.b[3] - d.b[1];
     const k = size * 1.12 / Math.max(w, h);
     x.translate(size / 2 - (d.b[0] + w / 2) * k, size * 0.95 - d.b[3] * k);
@@ -285,5 +288,7 @@ const CreepAngled = (() => {
     const step = () => { if (i < keys.length) { sprite(keys[i][0], keys[i][1]); i++; setTimeout(step, 16); } };
     setTimeout(step, 300);
   }
-  return { sprite, icon, prewarm, types: Object.keys(D) };
+  function addSet(name, designs) { SETS[name] = designs; }
+  function extendSet(name, designs) { SETS[name] = Object.assign(SETS[name] || {}, designs); }
+  return { sprite, icon, prewarm, addSet, extendSet, types: Object.keys(D), helpers: { M, eye, horn, biped, quad } };
 })();

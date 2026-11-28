@@ -211,10 +211,14 @@ const HeroAngled = (() => {
   }
 
   const cache = {};
+  const SETS = { classic: BUILD };
   function get(id) {
-    if (!cache[id]) { K.tiles(); cache[id] = BUILD[id](); }
-    return cache[id];
+    const th = (typeof Theme !== 'undefined' && Theme.id) || 'classic';
+    const key = th + ':' + id;
+    if (!cache[key]) { K.tiles(); const set = SETS[th] || BUILD; cache[key] = (set[id] || BUILD[id])(); }
+    return cache[key];
   }
+  function addSet(name, builds) { SETS[name] = builds; }
 
   // ---------------------------------------------------------------- animation
   const ease = K.ease;
@@ -338,7 +342,7 @@ const HeroAngled = (() => {
     return c;
   }
 
-  return { draw, portrait, fullBody, get };
+  return { draw, portrait, fullBody, get, addSet, face, leg };
 })();
 
 // Which hero art style is active ('top' = top-down painted, 'angled' = 3/4 view). Saved per device.
@@ -346,7 +350,7 @@ const HeroStyle = (() => {
   let style = 'angled';
   try { style = localStorage.getItem('lb_heroStyle') || 'angled'; } catch (e) { /* ignore */ }
   return {
-    get angled() { return style === 'angled'; },
+    get angled() { return style === 'angled' || (typeof Theme !== 'undefined' && Theme.id === 'xmas'); },
     get name() { return style === 'angled' ? 'Angled' : 'Top-down'; },
     toggle() { style = style === 'angled' ? 'top' : 'angled'; try { localStorage.setItem('lb_heroStyle', style); } catch (e) { /* ignore */ } },
     portrait: (id, size) => (style === 'angled' ? HeroAngled : HeroArt).portrait(id, size),

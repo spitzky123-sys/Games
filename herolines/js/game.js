@@ -812,7 +812,7 @@ class Game {
       for (const grp of def) for (let i = 0; i < grp.n; i++) L.waveQueue.push({ type: grp.t, mul, sentBy: -1 });
     }
     const boss = def.some(g => CREEPS[g.t].boss);
-    this.emit('wave', { n, boss, name: def.map(g => CREEPS[g.t].name).join(' + ') });
+    this.emit('wave', { n, boss, name: def.map(g => creepName(g.t)).join(' + ') });
     this.emit('sfx', { name: boss ? 'bosswave' : 'wave', lane: -1 });
   }
 

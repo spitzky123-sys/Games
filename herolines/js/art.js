@@ -212,8 +212,70 @@ const Art = (() => {
     if (R() < 0.7) ellipse(x, cx + 6, cy - 6, 6, 3, 'rgba(96,140,60,0.8)');
   }
 
+  // ---- winter helpers
+  function snowCap(x, cx, cy, rx, ry, a = 0.95) {
+    ellipse(x, cx + rx * 0.12, cy + ry * 0.35, rx, ry * 0.9, 'rgba(90,120,170,0.25)');
+    ellipse(x, cx, cy, rx, ry, shade(x, cx, cy, Math.max(rx, ry), `rgba(255,255,255,${a})`, `rgba(205,222,240,${a})`));
+  }
+  function drawPresent(x, cx, cy, R) {
+    const s = 7 + R() * 6, cols = [['#e0383a', '#8a1416'], ['#2e8a4a', '#12452a'], ['#3a6ad8', '#1a3070'], ['#e8b030', '#8a5a08'], ['#8a4ad0', '#3e1a70']];
+    const [c1, c2] = cols[(R() * cols.length) | 0], rib = R() < 0.5 ? '#f2d060' : '#f4f4f4';
+    x.drawImage(soft('rgba(0,0,30,0.45)'), cx - s * 1.2 + 3, cy - s * 0.8 + 4, s * 2.6, s * 2);
+    x.fillStyle = shade(x, cx, cy, s * 1.2, c1, c2); x.fillRect(cx - s, cy - s * 0.8, s * 2, s * 1.6);
+    x.strokeStyle = 'rgba(0,0,0,0.4)'; x.lineWidth = 1; x.strokeRect(cx - s, cy - s * 0.8, s * 2, s * 1.6);
+    x.fillStyle = rib; x.fillRect(cx - s * 0.15, cy - s * 0.8, s * 0.3, s * 1.6); x.fillRect(cx - s, cy - s * 0.12, s * 2, s * 0.24);
+    ellipse(x, cx - s * 0.3, cy - s * 0.1, s * 0.35, s * 0.2, rib, -0.5); ellipse(x, cx + s * 0.3, cy - s * 0.1, s * 0.35, s * 0.2, rib, 0.5);
+    snowCap(x, cx - s * 0.4, cy - s * 0.55, s * 0.5, s * 0.22, 0.85);
+  }
+  function drawCandyCane(x, cx, cy, R) {
+    const ang = R() * TAU, L = 22 + R() * 10;
+    x.save(); x.translate(cx, cy); x.rotate(ang);
+    x.drawImage(soft('rgba(0,0,30,0.4)'), -L / 2 - 4, -4, L + 14, 14);
+    x.beginPath(); x.moveTo(-L / 2, 0); x.lineTo(L / 2, 0); x.arc(L / 2, -6, 6, Math.PI / 2, -Math.PI / 2, true);
+    x.lineCap = 'round'; x.strokeStyle = '#f6f6f6'; x.lineWidth = 4.5; x.stroke();
+    x.setLineDash([3.5, 3.5]); x.strokeStyle = '#d8282c'; x.lineWidth = 4.5; x.stroke(); x.setLineDash([]);
+    x.restore();
+  }
+  function drawSnowman(x, cx, cy, R) {
+    x.drawImage(soft('rgba(0,0,40,0.4)'), cx - 22 + 6, cy - 16 + 8, 48, 38);
+    circle(x, cx, cy + 6, 16, shade(x, cx, cy + 6, 16, '#ffffff', '#b8cbe0'));
+    circle(x, cx - 2, cy - 4, 11, shade(x, cx - 2, cy - 4, 11, '#ffffff', '#b8cbe0'));
+    circle(x, cx - 3, cy - 12, 7.5, shade(x, cx - 3, cy - 12, 7.5, '#ffffff', '#b8cbe0'));
+    ellipse(x, cx - 4, cy - 16, 6, 3, '#1a1a22'); ellipse(x, cx - 4, cy - 18, 3.6, 2.6, '#26262e');
+    poly(x, [[cx + 2, cy - 12], [cx + 9, cy - 11], [cx + 2, cy - 10]], '#f08a20');
+    for (const yy of [-6, -2, 2]) circle(x, cx - 1, cy + yy, 1.2, '#1a1a22');
+    line(x, cx - 9, cy - 5, cx - 13, cy - 8, '#d8282c', 3); // scarf tail
+  }
+  function drawHolly(x, cx, cy, s, R) {
+    x.drawImage(soft('rgba(0,0,30,0.45)'), cx - s * 1.2 + s * 0.3, cy - s * 0.8 + s * 0.4, s * 2.4, s * 1.6);
+    for (let i = 0; i < 7; i++) {
+      const a = R() * TAU, d = R() * s * 0.45, bx = cx + Math.cos(a) * d, by = cy + Math.sin(a) * d;
+      circle(x, bx, by, s * (0.38 + R() * 0.18), shade(x, bx, by, s * 0.5, '#3f8a46', '#12381a'));
+    }
+    for (let i = 0; i < 7; i++) circle(x, cx + (R() - 0.5) * s * 0.9, cy + (R() - 0.5) * s * 0.7, 2.2, shade(x, cx, cy, 3, '#ff5a5a', '#a01010'));
+    snowCap(x, cx - s * 0.25, cy - s * 0.35, s * 0.6, s * 0.35);
+  }
+
   // canopy (drawn on the overlay layer, above units)
   function drawCanopy(x, cx, cy, s, R, kind) {
+    if (kind === 'snowpine') {
+      for (let l = 0; l < 4; l++) {
+        const rr = s * (1 - l * 0.2), pts = [], n = 10;
+        for (let i = 0; i < n * 2; i++) {
+          const a = i / (n * 2) * TAU + l * 0.35;
+          const rad = i % 2 ? rr * 0.6 : rr * (0.92 + R() * 0.1);
+          pts.push([cx + Math.cos(a) * rad - l * s * 0.03, cy + Math.sin(a) * rad - l * s * 0.06]);
+        }
+        poly(x, pts, ['#173a2a', '#1f4a33', '#295a3e', '#34684a'][l], l === 0 ? 'rgba(8,20,16,0.7)' : null, 1.5);
+        // snow resting on the upper-left of each tier
+        for (let k = 0; k < 6; k++) {
+          const a = -2.4 + (R() - 0.5) * 1.8, d = rr * (0.35 + R() * 0.5);
+          snowCap(x, cx + Math.cos(a) * d - l * s * 0.03, cy + Math.sin(a) * d - l * s * 0.06, rr * (0.16 + R() * 0.1), rr * (0.1 + R() * 0.06), 0.92);
+        }
+      }
+      snowCap(x, cx - s * 0.12, cy - s * 0.28, s * 0.14, s * 0.12);
+      return;
+    }
     if (kind === 'pine') {
       for (let l = 0; l < 4; l++) {
         const rr = s * (1 - l * 0.2), pts = [], n = 10;
@@ -251,7 +313,7 @@ const Art = (() => {
     }
   }
 
-  function drawPond(x, cx, cy, r, R, N) {
+  function drawPond(x, cx, cy, r, R, N, frozen) {
     const pts = [];
     for (let i = 0; i < 40; i++) {
       const a = i / 40 * TAU;
@@ -262,8 +324,20 @@ const Art = (() => {
     poly(x, expand(1.18), 'rgba(110,90,60,0.85)');
     poly(x, expand(1.08), '#5d5236');
     const g = x.createRadialGradient(cx - r * 0.2, cy - r * 0.2, r * 0.1, cx, cy, r);
-    g.addColorStop(0, '#3f9ac0'); g.addColorStop(0.7, '#1f5f86'); g.addColorStop(1, '#173e58');
+    if (frozen) { g.addColorStop(0, '#eaf8ff'); g.addColorStop(0.6, '#b8dcf0'); g.addColorStop(1, '#7aa8c8'); }
+    else { g.addColorStop(0, '#3f9ac0'); g.addColorStop(0.7, '#1f5f86'); g.addColorStop(1, '#173e58'); }
     poly(x, pts, g);
+    if (frozen) {
+      for (let i = 0; i < 9; i++) { // cracks and frost
+        const a = R() * TAU, l = r * (0.3 + R() * 0.5);
+        x.beginPath(); x.moveTo(cx, cy);
+        let px2 = cx, py2 = cy;
+        for (let k = 1; k <= 4; k++) { px2 = cx + Math.cos(a + (R() - 0.5) * 0.5) * l * k / 4; py2 = cy + Math.sin(a + (R() - 0.5) * 0.5) * l * k / 4 * 0.78; x.lineTo(px2, py2); }
+        x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 1; x.stroke();
+      }
+      for (let i = 0; i < 6; i++) snowCap(x, cx + (R() - 0.5) * r * 1.4, cy + (R() - 0.5) * r, 8 + R() * 10, 4 + R() * 5, 0.8);
+      return;
+    }
     // shore stones
     for (let i = 0; i < 18; i++) {
       const p = pts[(R() * pts.length) | 0], s = 3 + R() * 5;
@@ -291,32 +365,34 @@ const Art = (() => {
 
   const PONDS = [{ x: 680, y: 1080, r: 95 }, { x: 1180, y: 1610, r: 80 }, { x: 1230, y: 420, r: 75 }];
 
-  function buildTerrain(scale) {
+  function buildTerrain(scale, theme) {
+    const W = theme === 'xmas';
     const c = mk(WORLD_W * scale, WORLD_H * scale), x = c.getContext('2d');
     const canopy = mk(WORLD_W, WORLD_H), cx2 = canopy.getContext('2d');
     x.scale(scale, scale);
     const R = rng(1337), N = makeNoise(7), N2 = makeNoise(99);
 
     // ---- ground colour field
-    const lush = [34, 70, 30], mid = [68, 112, 44], light = [104, 142, 58], dry = [138, 132, 70], dark = [24, 48, 24];
+    const lush = W ? [200, 214, 232] : [34, 70, 30], mid = W ? [228, 238, 248] : [68, 112, 44], light = W ? [250, 252, 255] : [104, 142, 58],
+      dry = W ? [212, 224, 240] : [138, 132, 70], dark = W ? [110, 130, 165] : [24, 48, 24];
     const ground = fieldCanvas(WORLD_W, WORLD_H, 6, (px, py) => {
       const n = N(px / 300, py / 300, 4), d = N2(px / 55, py / 55, 3), dr = N(px / 520 + 40, py / 520 + 17, 3);
       let col = n < 0.5 ? mixc(lush, mid, n / 0.5) : mixc(mid, light, (n - 0.5) / 0.5);
       if (dr > 0.6) col = mixc(col, dry, Math.min(1, (dr - 0.6) * 2.2));
       const pd = pathDist(px, py);
-      if (pd < 150) col = mixc(col, [96, 120, 52], (1 - pd / 150) * 0.3); // trampled near road
+      if (pd < 150) col = mixc(col, W ? [190, 202, 218] : [96, 120, 52], (1 - pd / 150) * 0.3); // trampled near road
       const edge = Math.min(px, WORLD_W - px, py) / 160;
       if (edge < 1) col = mixc(dark, col, Math.max(0, edge));
-      const k = 0.85 + d * 0.3;
-      return [col[0] * k, col[1] * k, col[2] * k];
+      const k = W ? 0.94 + d * 0.1 : 0.85 + d * 0.3;
+      return [Math.min(255, col[0] * k), Math.min(255, col[1] * k), Math.min(255, col[2] * k)];
     });
     x.imageSmoothingEnabled = true;
     x.drawImage(ground, 0, 0, WORLD_W, WORLD_H);
 
     // ---- grass blades (batched)
-    const gcol = ['#4f7f38', '#5c8f40', '#3a6429', '#6b9a48', '#456f31', '#2f5524', '#7aa84f'];
+    const gcol = W ? ['#8a8a6a', '#a09a78', '#6a6e5a', '#b8c8d8', '#ffffff', '#d8e4f0', '#c0ccda'] : ['#4f7f38', '#5c8f40', '#3a6429', '#6b9a48', '#456f31', '#2f5524', '#7aa84f'];
     const gb = gcol.map(() => [new Path2D(), new Path2D()]);
-    for (let i = 0; i < 32000; i++) {
+    for (let i = 0; i < (W ? 9000 : 32000); i++) {
       const px = R() * WORLD_W, py = R() * WORLD_H;
       if (pathDist(px, py) < 64) continue;
       const len = 3 + R() * 7, a = -Math.PI / 2 + (R() - 0.5) * 1.2;
@@ -330,7 +406,7 @@ const Art = (() => {
     // ---- road: soft AO edge, dirt texture clipped to the road shape, stone edging
     x.save();
     x.shadowColor = 'rgba(10,8,4,0.7)'; x.shadowBlur = 22 * scale;
-    strokePath(x, 160, 'rgba(60,45,28,0.9)');
+    strokePath(x, 160, W ? 'rgba(120,140,170,0.8)' : 'rgba(60,45,28,0.9)');
     x.restore();
     const mask = mk(WORLD_W * scale, WORLD_H * scale), mx = mask.getContext('2d');
     mx.scale(scale, scale);
@@ -338,7 +414,7 @@ const Art = (() => {
     mx.globalCompositeOperation = 'source-in';
     const dirt = fieldCanvas(WORLD_W, WORLD_H, 5, (px, py) => {
       const n = N2(px / 90, py / 90, 4), d = N(px / 18, py / 18, 2);
-      const col = mixc([104, 80, 52], [158, 128, 88], n);
+      const col = W ? mixc([168, 182, 200], [222, 230, 240], n) : mixc([104, 80, 52], [158, 128, 88], n);
       const k = 0.82 + d * 0.32;
       return [col[0] * k, col[1] * k, col[2] * k];
     });
@@ -346,7 +422,7 @@ const Art = (() => {
     mx.drawImage(dirt, 0, 0, WORLD_W, WORLD_H);
     // worn centre + ruts
     mx.globalCompositeOperation = 'source-atop';
-    strokePath(mx, 70, 'rgba(210,180,130,0.13)');
+    strokePath(mx, 70, W ? 'rgba(160,180,205,0.3)' : 'rgba(210,180,130,0.13)');
     for (const o of [-28, 28]) {
       mx.beginPath();
       for (let i = 0; i < PATH.length; i++) {
@@ -355,10 +431,10 @@ const Art = (() => {
         const px = PATH[i][0] + Math.cos(ang) * o, py = PATH[i][1] + Math.sin(ang) * o;
         if (i === 0) mx.moveTo(px, py); else mx.lineTo(px, py);
       }
-      mx.lineWidth = 10; mx.strokeStyle = 'rgba(55,40,22,0.22)'; mx.lineJoin = 'round'; mx.stroke();
+      mx.lineWidth = 10; mx.strokeStyle = W ? 'rgba(90,110,140,0.3)' : 'rgba(55,40,22,0.22)'; mx.lineJoin = 'round'; mx.stroke();
     }
     // speckles
-    const pcol = ['#a3845b', '#6f563a', '#94764f', '#7a5f40', '#b09068', '#c2a678'];
+    const pcol = W ? ['#ffffff', '#e8f0fa', '#a8b8cc', '#8898ae', '#ffffff', '#c8d6e6'] : ['#a3845b', '#6f563a', '#94764f', '#7a5f40', '#b09068', '#c2a678'];
     const pb = pcol.map(() => new Path2D());
     for (let i = 0; i < 9000; i++) {
       const p = pointOnPath(R), off = (R() - 0.5) * 150;
@@ -390,6 +466,7 @@ const Art = (() => {
       const s = 3.5 + R() * 4;
       ellipse(x, px + 1.5, py + 2, s * 1.1, s * 0.8, 'rgba(0,0,0,0.35)');
       ellipse(x, px, py, s * 1.1, s * 0.8, shade(x, px, py, s, '#bdb6a6', '#6a6458'), R() * 3);
+      if (W) snowCap(x, px - s * 0.2, py - s * 0.3, s * 0.9, s * 0.55, 0.9);
     }
     // grass tufts overhanging the edges
     const tuft = new Path2D();
@@ -401,12 +478,27 @@ const Art = (() => {
         tuft.moveTo(px, py); tuft.lineTo(px + Math.cos(a) * len, py + Math.sin(a) * len);
       }
     }
-    x.lineWidth = 1.6; x.strokeStyle = '#4f8236'; x.stroke(tuft);
-    x.globalAlpha = 0.6; x.strokeStyle = '#7bab50'; x.lineWidth = 1; x.stroke(tuft); x.globalAlpha = 1;
+    if (!W) {
+      x.lineWidth = 1.6; x.strokeStyle = '#4f8236'; x.stroke(tuft);
+      x.globalAlpha = 0.6; x.strokeStyle = '#7bab50'; x.lineWidth = 1; x.stroke(tuft); x.globalAlpha = 1;
+    } else {
+      // snow banks along the cleared road
+      for (let i = 0; i < 700; i++) {
+        const p = pointOnPath(R), side = R() < 0.5 ? -1 : 1, off = side * (80 + R() * 14);
+        x.globalAlpha = 0.75;
+        x.drawImage(soft('rgba(255,255,255,0.95)'), p.x + Math.cos(p.ang + Math.PI / 2) * off - 12, p.y + Math.sin(p.ang + Math.PI / 2) * off - 8, 24, 16);
+      }
+      x.globalAlpha = 1;
+    }
 
     // ---- flowers (clusters)
     const fl = ['#f4f1de', '#f2cc4f', '#c88de0', '#ef8fa8', '#8fd0f0', '#ff9a5a'];
-    for (let i = 0; i < 260; i++) {
+    if (W) {
+      for (let i = 0; i < 160; i++) { const px = R() * WORLD_W, py = R() * WORLD_H, r = 30 + R() * 70; x.globalAlpha = 0.5; x.drawImage(soft('rgba(255,255,255,0.9)'), px - r, py - r * 0.6, r * 2, r * 1.2); x.drawImage(soft('rgba(120,150,200,0.25)'), px - r * 0.8 + r * 0.3, py + r * 0.2, r * 1.6, r * 0.6); }
+      x.globalAlpha = 1;
+      for (let i = 0; i < 1500; i++) circle(x, R() * WORLD_W, R() * WORLD_H, 0.7 + R() * 0.8, R() < 0.5 ? 'rgba(255,255,255,0.95)' : 'rgba(200,230,255,0.9)');
+    }
+    for (let i = 0; i < (W ? 0 : 260); i++) {
       const px = R() * WORLD_W, py = R() * WORLD_H;
       if (nearPath(px, py, 100)) continue;
       const col = fl[(R() * fl.length) | 0];
@@ -442,7 +534,8 @@ const Art = (() => {
     }
     circle(x, F.x, F.y, 50, '#5d594f');
     circle(x, F.x, F.y, 46, shade(x, F.x, F.y, 46, '#8c877c', '#5d594f'));
-    circle(x, F.x, F.y, 40, shade(x, F.x, F.y, 40, '#86dcff', '#165f8c'));
+    circle(x, F.x, F.y, 40, W ? shade(x, F.x, F.y, 40, '#f2fbff', '#9ccbe8') : shade(x, F.x, F.y, 40, '#86dcff', '#165f8c'));
+    if (W) for (let i = 0; i < 14; i++) { const a = R() * TAU, d = 60 + R() * 80; snowCap(x, F.x + Math.cos(a) * d, F.y + Math.sin(a) * d, 10 + R() * 16, 5 + R() * 7, 0.85); }
 
     // ---- spawn ring
     x.drawImage(soft('rgba(0,0,0,0.7)'), SPAWN.x - 120, 60 - 110, 240, 230);
@@ -465,35 +558,38 @@ const Art = (() => {
       for (const p of placed) if (U.dist(px, py, p[0], p[1]) < p[2] + own) return false;
       return true;
     };
-    for (const p of PONDS) drawPond(x, p.x, p.y, p.r, R, N);
+    for (const p of PONDS) drawPond(x, p.x, p.y, p.r, R, N, W);
     // ruins near bends
     for (const [px, py] of [[470, 560], [1130, 1060], [470, 1530], [1100, 760]]) {
       if (!ok(px, py, 95, 30)) continue;
-      drawPillar(x, px, py, R); placed.push([px, py, 40]);
+      if (W) drawSnowman(x, px, py, R); else drawPillar(x, px, py, R);
+      placed.push([px, py, 40]);
     }
     for (let i = 0; i < 26; i++) {
       const px = R() * WORLD_W, py = R() * WORLD_H;
       if (!ok(px, py, 100, 40)) continue;
       placed.push([px, py, 40]);
       const t = R();
-      if (t < 0.4) drawLog(x, px, py, R); else drawMushrooms(x, px, py, R);
+      if (W) { if (t < 0.45) drawPresent(x, px, py, R); else if (t < 0.75) drawCandyCane(x, px, py, R); else drawSnowman(x, px, py, R); }
+      else if (t < 0.4) drawLog(x, px, py, R); else drawMushrooms(x, px, py, R);
     }
     for (let i = 0; i < 120; i++) {
       const px = R() * WORLD_W, py = R() * WORLD_H, s = 7 + R() * 15;
       if (!ok(px, py, 96, s)) continue;
       placed.push([px, py, s]); drawRock(x, px, py, s, R);
+      if (W) snowCap(x, px - s * 0.15, py - s * 0.3, s * 0.75, s * 0.45);
     }
     for (let i = 0; i < 90; i++) {
       const px = R() * WORLD_W, py = R() * WORLD_H, s = 12 + R() * 12;
       if (!ok(px, py, 96, s)) continue;
-      placed.push([px, py, s]); drawBush(x, px, py, s, R);
+      placed.push([px, py, s]); if (W) drawHolly(x, px, py, s, R); else drawBush(x, px, py, s, R);
     }
 
     // ---- trees: shadows + trunks on the ground, canopies on the overlay
     const trees = [];
     const tryTree = (px, py, s) => {
       if (!ok(px, py, 112 + s * 0.4, s * 0.7)) return;
-      trees.push([px, py, s, R() < 0.35 ? 'pine' : 'oak']);
+      trees.push([px, py, s, W ? 'snowpine' : R() < 0.35 ? 'pine' : 'oak']);
       placed.push([px, py, s * 0.75]);
     };
     for (let i = 0; i < 320; i++) {
@@ -512,7 +608,7 @@ const Art = (() => {
     }
     trees.sort((a, b) => a[1] - b[1]);
     for (const t of trees) {
-      x.drawImage(soft('rgba(0,10,0,0.62)'), t[0] - t[2] * 1.25 + t[2] * 0.45, t[1] - t[2] * 1.0 + t[2] * 0.5, t[2] * 2.5, t[2] * 2.0);
+      x.drawImage(soft(W ? 'rgba(40,60,100,0.45)' : 'rgba(0,10,0,0.62)'), t[0] - t[2] * 1.25 + t[2] * 0.45, t[1] - t[2] * 1.0 + t[2] * 0.5, t[2] * 2.5, t[2] * 2.0);
       circle(x, t[0] + 2, t[1] + 4, t[2] * 0.2, '#3a2614');
       circle(x, t[0], t[1], t[2] * 0.16, '#5a3c20');
     }
@@ -550,6 +646,11 @@ const Art = (() => {
       }
       circle(x, tx, wy + 22, 26, '#2e2a25');
     }
+    if (W) {
+      for (let col = 0; col < 40; col++) { const bx = col * 44 + 4; if (bx + 34 > 690 && bx < 910) continue; snowCap(x, bx + 15, wy - 14, 17, 4.5); }
+      for (const tx of [660, 940]) snowCap(x, tx - 6, wy + 10, 30, 14, 0.9);
+      for (let i = 0; i < 70; i++) { const ix = R() * WORLD_W; if (ix > 690 && ix < 910) continue; poly(x, [[ix - 2, wy - 2], [ix + 2, wy - 2], [ix, wy + 6 + R() * 8]], 'rgba(220,240,255,0.85)'); }
+    }
     x.fillStyle = '#1e1712'; x.fillRect(700, wy + 4, 200, 66);
     for (let i = 0; i < 9; i++) line(x, 708 + i * 23, wy + 4, 708 + i * 23, wy + 70, '#4a3a2a', 4);
     for (let i = 0; i < 3; i++) line(x, 700, wy + 18 + i * 20, 900, wy + 18 + i * 20, '#3a2c1e', 3);
@@ -557,7 +658,8 @@ const Art = (() => {
   }
 
   // river that separates the two lanes
-  function buildRiver(gap, scale) {
+  function buildRiver(gap, scale, theme) {
+    const W = theme === 'xmas';
     const c = mk(gap * scale, WORLD_H * scale), x = c.getContext('2d');
     x.scale(scale, scale);
     const R = rng(4242), N = makeNoise(31);
@@ -568,13 +670,14 @@ const Art = (() => {
       const n = N(px / 60, py / 60, 3);
       if (px > l && px < r) {
         const t = Math.min(px - l, r - px) / ((r - l) / 2);
+        if (W) return mixc([236, 248, 255], [150, 196, 226], Math.min(1, t * 1.3)).map(v => Math.min(255, v * (0.94 + n * 0.1)));
         return mixc([60, 120, 140], [18, 58, 96], Math.min(1, t * 1.3)).map(v => v * (0.9 + n * 0.2));
       }
       const d = px <= l ? l - px : px - r;
-      const sand = [150, 132, 90], grass = [56, 96, 40];
-      const col = d < 26 ? mixc([96, 84, 58], sand, d / 26) : mixc(sand, grass, Math.min(1, (d - 26) / 40));
-      const k = 0.85 + n * 0.3;
-      return [col[0] * k, col[1] * k, col[2] * k];
+      const sand = W ? [214, 224, 238] : [150, 132, 90], grass = W ? [236, 242, 250] : [56, 96, 40];
+      const col = d < 26 ? mixc(W ? [170, 186, 206] : [96, 84, 58], sand, d / 26) : mixc(sand, grass, Math.min(1, (d - 26) / 40));
+      const k = W ? 0.95 + n * 0.08 : 0.85 + n * 0.3;
+      return [Math.min(255, col[0] * k), Math.min(255, col[1] * k), Math.min(255, col[2] * k)];
     });
     x.imageSmoothingEnabled = true;
     x.drawImage(field, 0, 0, gap, WORLD_H);
@@ -582,7 +685,13 @@ const Art = (() => {
     for (let i = 0; i < 70; i++) {
       const py = R() * WORLD_H, side = R();
       const px = side < 0.4 ? bankL(py) + (R() - 0.3) * 30 : side < 0.8 ? bankR(py) + (R() - 0.7) * 30 : U.lerp(bankL(py), bankR(py), R());
-      drawRock(x, px, py, 6 + R() * 14, R);
+      const rs = 6 + R() * 14;
+      drawRock(x, px, py, rs, R);
+      if (W) snowCap(x, px - rs * 0.15, py - rs * 0.3, rs * 0.75, rs * 0.45);
+    }
+    if (W) for (let i = 0; i < 160; i++) { // cracks in the ice
+      const py = R() * WORLD_H, px = U.lerp(bankL(py) + 20, bankR(py) - 20, R()), a = R() * TAU, l = 10 + R() * 30;
+      line(x, px, py, px + Math.cos(a) * l, py + Math.sin(a) * l, 'rgba(255,255,255,0.65)', 1);
     }
     // reeds
     const reed = new Path2D();
@@ -590,7 +699,7 @@ const Art = (() => {
       const py = R() * WORLD_H, px = (R() < 0.5 ? bankL(py) - 4 : bankR(py) + 4) + (R() - 0.5) * 16;
       for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + (R() - 0.5) * 1, l = 8 + R() * 14; reed.moveTo(px, py); reed.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); }
     }
-    x.strokeStyle = '#7a9a44'; x.lineWidth = 1.6; x.stroke(reed);
+    x.strokeStyle = W ? '#a89a7a' : '#7a9a44'; x.lineWidth = 1.6; x.stroke(reed);
     c.bankL = bankL; c.bankR = bankR;
     return c;
   }

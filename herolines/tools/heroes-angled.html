@@ -1,8 +1,9 @@
 <!doctype html><html><body style="margin:0;background:#46703a">
 <canvas id="c" width="1500" height="1140"></canvas>
 <script src="../js/data.js"></script><script src="../js/util.js"></script><script src="../js/art.js"></script>
-<script src="../js/heroart.js"></script><script src="../js/heroangled.js"></script>
+<script src="../js/heroart.js"></script><script src="../js/heroangled.js"></script><script src="../js/creepangled.js"></script><script src="../js/xmas.js"></script>
 <script>
+if (location.search.includes('map=xmas')) Theme.set('xmas'); else Theme.set('classic');
 // Model sheet for the angled hero style.
 const c = document.getElementById('c'), x = c.getContext('2d');
 x.font = 'bold 16px sans-serif';

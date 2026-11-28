@@ -53,6 +53,8 @@ const UI = (() => {
       </div></div>
       <div class="abList">${h.abilities.map(a => `<div class="abItem"><div class="ai">${a.icon}</div><div><b>${a.name}</b>${abilityMeta(a)}<br>${fmtDesc(a, 0)}</div></div>`).join('')}</div>`;
     for (const b of $('diffSeg').children) b.classList.toggle('on', b.dataset.d === diff);
+    for (const b of $('mapSeg').children) b.classList.toggle('on', b.dataset.m === Theme.id);
+    document.body.classList.toggle('winter', Theme.id === 'xmas');
     const fig = HeroStyle.fullBody(h.id, 220, 280);
     fig.style.width = '110px'; fig.style.height = '140px';
     $('hdFig').appendChild(fig);
@@ -62,6 +64,7 @@ const UI = (() => {
     hooks = h;
     buildMenu();
     for (const b of $('diffSeg').children) b.onclick = () => { diff = b.dataset.d; buildMenu(); };
+    for (const b of $('mapSeg').children) b.onclick = () => { if (b.dataset.m !== Theme.id) hooks.setMap(b.dataset.m); };
     $('btnStart').onclick = () => {
       Sfx.unlock();
       try { localStorage.setItem('lb_hero', selHero); localStorage.setItem('lb_diff', diff); } catch (e) { /* ignore */ }
@@ -205,7 +208,7 @@ const UI = (() => {
       lp = setTimeout(() => {
         longFired = true;
         const T = CREEPS[s.creep], m = sendMul(game.waveNum);
-        showTip(`<h4>${T.name}${s.count > 1 ? ' ×' + s.count : ''}</h4><div class="tt-sub">${T.tag || (T.ranged ? 'Ranged' : 'Melee')}</div>
+        showTip(`<h4>${creepName(s.creep)}${s.count > 1 ? ' ×' + s.count : ''}</h4><div class="tt-sub">${T.tag || (T.ranged ? 'Ranged' : 'Melee')}</div>
           HP ${Math.round(T.hp * m.hp)} · Armor ${T.armor} · Speed ${T.speed}<br>Cost <b style="color:var(--gold)">${s.cost}</b> · Income <b style="color:#9cf07a">+${s.income}</b><br>Stock ${game.players[0].stock[s.id]}/${s.stock} · Unlocks wave ${s.unlock}`, sx, sy);
       }, 420);
     });
@@ -560,7 +563,7 @@ const UI = (() => {
           if (ev.n === TIER_UNLOCK[2] || ev.n === TIER_UNLOCK[3]) toast('New items available in the shop!', 'good');
           {
             const un = SENDS.filter(s => s.unlock === ev.n && s.unlock > 1);
-            for (const s of un) toast(`New send unlocked: ${CREEPS[s.creep].name}`, 'good');
+            for (const s of un) toast(`New send unlocked: ${creepName(s.creep)}`, 'good');
           }
           break;
         case 'send':
@@ -613,7 +616,7 @@ const UI = (() => {
       sendFlushT -= dt;
       if (sendFlushT <= 0) {
         sendFlushT = 0;
-        const parts = Object.entries(pendingSends).map(([k, n]) => `${n}× ${CREEPS[k].name}`);
+        const parts = Object.entries(pendingSends).map(([k, n]) => `${n}× ${creepName(k)}`);
         if (parts.length) toast('Enemy sent ' + parts.join(', '), 'bad');
         pendingSends = {};
       }

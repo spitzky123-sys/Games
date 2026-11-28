@@ -14,7 +14,7 @@ const Render = (() => {
   const parts = [[], []];
   const lights = [[], []];
   let curParts = parts[0], curLane = 0, viewLaneNow = 0;
-  let vignette = null, sunlight = null;
+  let vignette = null, sunlight = null, winterLight = null;
   let time = 0, flash = 0, flashCol = '255,255,255';
   const PMAX = 700;
   const HERO_BADGE = ['#46e06e', '#ff4d4d'];
@@ -26,10 +26,8 @@ const Render = (() => {
     ctx = canvas.getContext('2d');
     const lowMem = (navigator.deviceMemory && navigator.deviceMemory <= 2);
     TS = lowMem ? 1 : 1.5;
-    const t = Art.buildTerrain(TS);
-    terrain = t.ground; canopy = t.canopy;
-    river = Art.buildRiver(GAP, Math.min(TS, 1.25));
     clouds = Art.buildClouds();
+    setTheme(typeof Theme !== 'undefined' ? Theme.id : 'classic');
     resize();
     window.addEventListener('resize', resize);
   }
@@ -50,6 +48,23 @@ const Render = (() => {
     g = v.createRadialGradient(cw * 0.15, -ch * 0.2, 0, cw * 0.15, -ch * 0.2, Math.max(cw, ch) * 1.1);
     g.addColorStop(0, 'rgba(255,214,150,0.30)'); g.addColorStop(0.5, 'rgba(255,200,140,0.08)'); g.addColorStop(1, 'rgba(60,80,160,0.06)');
     v.fillStyle = g; v.fillRect(0, 0, cw, ch);
+    winterLight = Art.mk(cw, ch);
+    v = winterLight.getContext('2d');
+    g = v.createRadialGradient(cw * 0.2, -ch * 0.2, 0, cw * 0.2, -ch * 0.2, Math.max(cw, ch) * 1.1);
+    g.addColorStop(0, 'rgba(200,225,255,0.22)'); g.addColorStop(0.6, 'rgba(120,160,230,0.08)'); g.addColorStop(1, 'rgba(40,60,140,0.12)');
+    v.fillStyle = g; v.fillRect(0, 0, cw, ch);
+  }
+  let themeBuilt = null;
+  const WINTER = () => themeBuilt === 'xmas';
+  function setTheme(id) {
+    if (themeBuilt === id) return;
+    if (terrain) { terrain.width = terrain.height = 1; canopy.width = canopy.height = 1; river.width = river.height = 1; } // free memory
+    const t = Art.buildTerrain(TS, id);
+    terrain = t.ground; canopy = t.canopy;
+    river = Art.buildRiver(GAP, Math.min(TS, 1.25), id);
+    themeBuilt = id;
+    mmBase = null;
+    parts[0] = []; parts[1] = []; motes.length = 0;
   }
   function setZoom(z) { cam.zoom = U.clamp(z, 0.6, 1.8); cam.scale = Math.min(W, H) / 540 * cam.zoom; }
 
@@ -422,6 +437,14 @@ const Render = (() => {
 
   function drawProjectile(p) {
     const k = p.kind;
+    if (WINTER() && p.hostile && (k === 'arrow' || k === 'fire' || k === 'bolt')) {
+      const s = k === 'fire' ? 9 : 6;
+      if (k !== 'arrow') ctx.drawImage(Art.glow(k === 'fire' ? 'rgba(150,220,255,0.9)' : 'rgba(255,240,200,0.9)'), p.x - s * 2, p.y - 12 - s * 2, s * 4, s * 4);
+      ctx.drawImage(Art.soft('rgba(0,10,40,0.35)'), p.x - s, p.y - s * 0.4, s * 2, s * 0.8);
+      Art.circle(ctx, p.x, p.y - 12, s * 0.55, '#ffffff', 'rgba(120,150,190,0.7)', 1);
+      P({ x: p.x, y: p.y - 12, life: 0.3, size: 3, color: 'rgba(255,255,255,0.8)', mode: 'solid' });
+      return;
+    }
     if (k === 'arrow') {
       ctx.save(); ctx.translate(p.x, p.y - 10); ctx.rotate(p.angle);
       const g = ctx.createLinearGradient(-40, 0, 0, 0);
@@ -692,6 +715,7 @@ const Render = (() => {
   // ------------------------------------------------------------ environment
   function drawRiverFx(vy0, vy1) {
     const x0 = WORLD_W;
+    if (WINTER()) return;
     // flowing light streaks
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -740,8 +764,8 @@ const Render = (() => {
     ctx.globalAlpha = pulse;
     ctx.drawImage(Art.glow('rgba(110,210,255,0.6)'), F.x - 90, F.y - 90, 180, 180);
     ctx.globalAlpha = 1;
-    // water ripples
-    for (let i = 0; i < 3; i++) {
+    // water ripples (frozen in winter)
+    for (let i = 0; i < (WINTER() ? 0 : 3); i++) {
       const k = (time * 0.6 + i / 3) % 1;
       ctx.strokeStyle = `rgba(210,245,255,${0.5 * (1 - k)})`; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(F.x, F.y, 8 + k * 30, 0, TAU); ctx.stroke();
@@ -751,6 +775,59 @@ const Render = (() => {
     ctx.beginPath(); ctx.arc(F.x, F.y, F.r, time * 0.2, time * 0.2 + TAU); ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha = 1;
     if (Math.random() < 0.3) P({ x: F.x + U.rand(-30, 30), y: F.y + U.rand(-30, 30), vz: 45, life: 1, size: 4, color: 'rgba(170,235,255,0.9)', mode: 'glow' });
+  }
+  // decorated Christmas tree standing by the fountain (winter map)
+  function drawXmasTree() {
+    const bx = FOUNTAIN.x + 185, by = FOUNTAIN.y + 30;
+    ctx.drawImage(Art.soft('rgba(0,10,40,0.5)'), bx - 46, by - 14, 92, 30);
+    ctx.drawImage(Art.glow('rgba(255,220,140,0.25)'), bx - 90, by - 150, 180, 180);
+    Art.poly(ctx, [[bx - 6, by], [bx + 6, by], [bx + 5, by - 14], [bx - 5, by - 14]], '#5a3a1c', 'rgba(0,0,0,0.5)', 1);
+    const tiers = [[48, 0], [40, 26], [31, 50], [21, 72]];
+    tiers.forEach(([w, off], i) => {
+      const y0 = by - 10 - off, y1 = y0 - 42 + i * 4;
+      const g = ctx.createLinearGradient(bx - w, 0, bx + w, 0);
+      g.addColorStop(0, '#2f7a40'); g.addColorStop(0.5, '#1c5a2c'); g.addColorStop(1, '#0c2e16');
+      ctx.beginPath(); ctx.moveTo(bx - w, y0); ctx.quadraticCurveTo(bx, y0 + 7, bx + w, y0); ctx.lineTo(bx, y1); ctx.closePath();
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(5,20,10,0.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx - w * 0.9, y0 - 1); ctx.quadraticCurveTo(bx - w * 0.3, y0 + 3, bx, y0 + 2); ctx.strokeStyle = 'rgba(240,248,255,0.85)'; ctx.lineWidth = 3; ctx.stroke();
+    });
+    // garland + twinkling lights
+    const cols = ['#ff4d4d', '#ffd84d', '#4db8ff', '#6dff8a', '#ff8af0'];
+    for (let i = 0; i < 30; i++) {
+      const tt = i / 30, yy = by - 14 - tt * 108, half = 46 * (1 - tt * 0.85);
+      const xx = bx + Math.sin(i * 2.4) * half * 0.85;
+      const on = Math.sin(time * 3 + i * 1.7) > -0.3;
+      const c = cols[i % cols.length];
+      if (on) ctx.drawImage(Art.glow(c), xx - 6, yy - 6, 12, 12);
+      Art.circle(ctx, xx, yy, 2.2, on ? c : 'rgba(80,80,80,0.8)');
+    }
+    for (let i = 0; i < 9; i++) { const tt = (i + 0.5) / 9, half = 40 * (1 - tt * 0.8); Art.circle(ctx, bx + Math.cos(i * 2.1) * half * 0.7, by - 20 - tt * 96, 3.4, ['#c0282c', '#e8b030', '#3a6ad8'][i % 3], 'rgba(0,0,0,0.4)', 0.8); }
+    // star
+    const sy = by - 130, pulse = 1 + Math.sin(time * 2.5) * 0.12;
+    ctx.drawImage(Art.glow('rgba(255,230,120,0.9)'), bx - 22 * pulse, sy - 22 * pulse, 44 * pulse, 44 * pulse);
+    const st = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 4.5 : 10; st.push([bx + Math.cos(a) * r, sy + Math.sin(a) * r]); }
+    Art.poly(ctx, st, '#ffe066', '#a87a10', 1);
+    // presents under the tree
+    [[-30, 6, '#c0282c'], [24, 8, '#2e8a4a'], [-8, 14, '#3a6ad8'], [36, -2, '#e8b030']].forEach(([dx, dy, c]) => {
+      ctx.fillStyle = c; ctx.fillRect(bx + dx - 8, by + dy - 8, 16, 12);
+      ctx.fillStyle = '#f6f2e0'; ctx.fillRect(bx + dx - 1.5, by + dy - 8, 3, 12); ctx.fillRect(bx + dx - 8, by + dy - 3.5, 16, 3);
+      ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 1; ctx.strokeRect(bx + dx - 8, by + dy - 8, 16, 12);
+    });
+  }
+  function drawWallLights() {
+    const wy = WORLD_H - 70 - 10;
+    const cols = ['#ff4d4d', '#ffd84d', '#4db8ff', '#6dff8a'];
+    ctx.strokeStyle = 'rgba(30,40,30,0.7)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let xx = 10; xx < WORLD_W; xx += 6) { if (xx > 690 && xx < 910) { ctx.moveTo(910, wy); xx = 910; continue; } ctx.lineTo(xx, wy + Math.sin(xx / 30 * Math.PI) * 5); }
+    ctx.stroke();
+    for (let i = 0, xx = 15; xx < WORLD_W; xx += 30, i++) {
+      if (xx > 690 && xx < 910) continue;
+      const yy = wy + Math.sin(xx / 30 * Math.PI) * 5 + 4;
+      const on = Math.sin(time * 2.6 + i * 1.3) > -0.4, c = cols[i % 4];
+      if (on) ctx.drawImage(Art.glow(c), xx - 6, yy - 6, 12, 12);
+      Art.circle(ctx, xx, yy, 2.2, on ? c : '#555');
+    }
   }
   function drawBanners(laneIdx) {
     const wy = WORLD_H - 70, col = LANE_BANNER[laneIdx];
@@ -788,8 +865,9 @@ const Render = (() => {
     const L = game.lanes[i], h = L.hero, mine = i === ui.myLane;
     drawPortal(SPAWN.x, 60);
     drawFountain();
-    drawPonds();
+    if (!WINTER()) drawPonds();
     drawBanners(i);
+    if (WINTER()) { drawWallLights(); drawXmasTree(); }
     drawLights(i);
     drawGroundFx(L);
 
@@ -836,7 +914,7 @@ const Render = (() => {
       if (c.boss) {
         ctx.font = '800 12px system-ui, sans-serif';
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-        ctx.strokeText(c.T.name, c.x, y - 5); ctx.fillStyle = '#ffcf7a'; ctx.fillText(c.T.name, c.x, y - 5);
+        const nm = creepName(c.type); ctx.strokeText(nm, c.x, y - 5); ctx.fillStyle = '#ffcf7a'; ctx.fillText(nm, c.x, y - 5);
       }
     }
     if (h.alive) {
@@ -865,6 +943,18 @@ const Render = (() => {
   }
 
   function drawMotes(vx0, vy0, vx1, vy1, dt) {
+    if (WINTER()) {
+      while (motes.length < 140) motes.push({ x: U.rand(vx0, vx1), y: U.rand(vy0, vy1), ph: Math.random() * TAU, s: U.rand(1.2, 3.4), vx: U.rand(-14, -4), vy: U.rand(30, 70) });
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      for (const m of motes) {
+        m.x += (m.vx + Math.sin(time * 1.3 + m.ph) * 10) * dt; m.y += m.vy * dt;
+        if (m.x < vx0 - 30 || m.x > vx1 + 30 || m.y < vy0 - 30 || m.y > vy1 + 30) { m.x = U.rand(vx0, vx1 + 40); m.y = vy0 - 10 + Math.random() * 20; if (Math.random() < 0.5) m.y = U.rand(vy0, vy1); }
+        ctx.globalAlpha = 0.55 + m.s * 0.12;
+        ctx.beginPath(); ctx.arc(m.x, m.y, m.s, 0, TAU); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
     while (motes.length < 40) motes.push({ x: U.rand(vx0, vx1), y: U.rand(vy0, vy1), ph: Math.random() * TAU, s: U.rand(1.5, 3.5), vx: U.rand(-8, 8), vy: U.rand(-10, 4) });
     ctx.globalCompositeOperation = 'lighter';
     for (const m of motes) {
@@ -964,7 +1054,7 @@ const Render = (() => {
     // screen space grading
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'screen';
-    ctx.drawImage(sunlight, 0, 0);
+    ctx.drawImage(WINTER() ? winterLight : sunlight, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(vignette, 0, 0);
     if (flash > 0) {
@@ -1010,7 +1100,7 @@ const Render = (() => {
   }
 
   return {
-    init, resize, draw, drawMinimap, screenToWorld, screenToLane, worldToScreen, setZoom, cam,
+    init, resize, draw, drawMinimap, setTheme, screenToWorld, screenToLane, worldToScreen, setZoom, cam,
     LANE_OX, GAP, FULL_W, get W() { return W; }, get H() { return H; },
   };
 })();

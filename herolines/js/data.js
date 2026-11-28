@@ -317,3 +317,7 @@ const ITEMS = [
   { id: 'aegis', name: 'Aegis of Valor', icon: '🔰', tier: 3, cost: 1700, stats: { armor: 12, hp: 500, hpRegen: 8 }, desc: '+12 armor, +500 HP, +8 HP regen' },
 ];
 const ITEM_BY_ID = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+
+// Display names can be re-themed (e.g. the Winter Holiday map) without touching stats.
+let CREEP_NAME_OVERRIDE = null;
+function creepName(t) { return (CREEP_NAME_OVERRIDE && CREEP_NAME_OVERRIDE[t]) || CREEPS[t].name; }

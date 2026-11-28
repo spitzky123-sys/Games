@@ -29,6 +29,7 @@
     UI.buildHud(game);
     window.__game = game; // debug handle
     UI.toast(`You: ${HERO_BY_ID[heroId].name} vs ${HERO_BY_ID[foe].name} (${diff})`, 'big');
+    if (Theme.id === 'xmas') UI.toast('❄ Winter Holiday map — happy holidays!', 'good');
     UI.toast('First wave in ' + WAVE_FIRST + 's — learn a skill and send some creeps!', 'good');
   }
   function quit() {
@@ -36,6 +37,19 @@
     pauseReasons.clear();
     newDemo();
     UI.showMenu();
+  }
+  // switch map theme: rebuild the terrain behind a loading screen, then refresh the menu
+  function setMap(id) {
+    const ld = document.getElementById('loading');
+    document.getElementById('loadMsg').textContent = id === 'xmas' ? 'Dusting the battlefield with snow…' : 'Thawing the battlefield…';
+    ld.classList.remove('hidden');
+    requestAnimationFrame(() => setTimeout(() => {
+      Theme.set(id);
+      Render.setTheme(id);
+      newDemo();
+      UI.showMenu();
+      ld.classList.add('hidden');
+    }, 30));
   }
   function setPaused(on, reason) {
     if (on) pauseReasons.add(reason); else pauseReasons.delete(reason);
@@ -51,7 +65,7 @@
   function boot() {
     try {
       Render.init(canvas);
-      UI.initMenu({ start, quit, resume: () => setPaused(false, 'menu'), togglePause, setPaused });
+      UI.initMenu({ start, quit, resume: () => setPaused(false, 'menu'), togglePause, setPaused, setMap });
       UI.initHudButtons();
       UI.initInput(canvas);
       newDemo();

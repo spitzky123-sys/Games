@@ -340,3 +340,9 @@ button.ghost { background: transparent; }
 @media (max-height: 430px) { #hdFig, #hdFig canvas { width: 84px !important; height: 107px !important; } }
 
 #buildTag { text-align: center; color: rgba(185,173,152,0.6); font-size: 11px; margin-top: 10px; }
+
+/* winter holiday menu touches */
+body.winter #menu { background: radial-gradient(ellipse at 50% 15%, rgba(120,170,230,0.45), rgba(8,14,30,0.97) 70%), #0a1020; }
+body.winter .title { background: linear-gradient(#ffffff, #cfe8ff 45%, #6aa8e0); -webkit-background-clip: text; background-clip: text; }
+body.winter .hcard.on { border-color: #e0383a; box-shadow: 0 0 18px rgba(224,56,58,0.45); }
+#mapSeg button { padding: 8px 16px; }

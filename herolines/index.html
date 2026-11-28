@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#120d1a">
-  <meta name="lb-build" content="2026.11.28-1">
+  <meta name="lb-build" content="2026.11.29-1">
   <title>Lanebreakers</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/style.css?v=2026.11.28-1">
+  <link rel="stylesheet" href="css/style.css?v=2026.11.29-1">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -99,6 +99,11 @@
       <div id="heroGrid"></div>
       <div id="heroDetail" class="panel"></div>
       <div class="menuRow">
+        <div class="seg" id="mapSeg">
+          <button data-m="classic">Classic map</button><button data-m="xmas">❄ Winter Holiday</button>
+        </div>
+      </div>
+      <div class="menuRow">
         <div class="seg" id="diffSeg">
           <button data-d="easy">Easy</button><button data-d="normal" class="on">Normal</button><button data-d="hard">Hard</button>
         </div>
@@ -106,7 +111,7 @@
         <button id="btnHow" class="ghost">How to play</button>
         <button id="btnStart" class="big">Battle!</button>
       </div>
-      <div id="buildTag">version 2026.11.28-1</div>
+      <div id="buildTag">version 2026.11.29-1</div>
     </div>
   </div>
 
@@ -160,18 +165,19 @@
 
   <div id="rotate" class="screen hidden"><div>↻<br>Rotate your phone to landscape for the best experience<br><button id="btnRotateOk" class="ghost">Play anyway</button></div></div>
 
-  <script src="js/data.js?v=2026.11.28-1"></script>
-  <script src="js/util.js?v=2026.11.28-1"></script>
-  <script src="js/game.js?v=2026.11.28-1"></script>
-  <script src="js/abilities.js?v=2026.11.28-1"></script>
-  <script src="js/ai.js?v=2026.11.28-1"></script>
-  <script src="js/art.js?v=2026.11.28-1"></script>
-  <script src="js/heroart.js?v=2026.11.28-1"></script>
-  <script src="js/heroangled.js?v=2026.11.28-1"></script>
-  <script src="js/creepangled.js?v=2026.11.28-1"></script>
-  <script src="js/render.js?v=2026.11.28-1"></script>
-  <script src="js/audio.js?v=2026.11.28-1"></script>
-  <script src="js/ui.js?v=2026.11.28-1"></script>
-  <script src="js/main.js?v=2026.11.28-1"></script>
+  <script src="js/data.js?v=2026.11.29-1"></script>
+  <script src="js/util.js?v=2026.11.29-1"></script>
+  <script src="js/game.js?v=2026.11.29-1"></script>
+  <script src="js/abilities.js?v=2026.11.29-1"></script>
+  <script src="js/ai.js?v=2026.11.29-1"></script>
+  <script src="js/art.js?v=2026.11.29-1"></script>
+  <script src="js/heroart.js?v=2026.11.29-1"></script>
+  <script src="js/heroangled.js?v=2026.11.29-1"></script>
+  <script src="js/creepangled.js?v=2026.11.29-1"></script>
+  <script src="js/xmas.js?v=2026.11.29-1"></script>
+  <script src="js/render.js?v=2026.11.29-1"></script>
+  <script src="js/audio.js?v=2026.11.29-1"></script>
+  <script src="js/ui.js?v=2026.11.29-1"></script>
+  <script src="js/main.js?v=2026.11.29-1"></script>
 </body>
 </html>
