@@ -101,7 +101,7 @@ class AIController {
     const h = this.p.hero;
     for (const i of [3, 0, 1]) {
       if (!h.canCast(i)) continue;
-      const a = h.def.abilities[i];
+      const a = h.abil(i);
       const t = Targeting.best(h, i);
       if (!t) continue;
       const isBuff = a.type === 'self' && !a.radius;

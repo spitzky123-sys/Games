@@ -410,3 +410,35 @@ button:disabled { opacity: 0.45; filter: grayscale(0.6); }
 }
 .overBtns { display: flex; gap: 10px; justify-content: center; }
 .overBtns button { flex: 1; }
+
+/* ------------------------------------------------ step 2: campaign / armory / talents */
+.progRow { margin-top: 4px; }
+.wideBtn { min-width: 120px; flex-direction: row; gap: 6px; font-size: 18px; padding: 8px 14px; }
+.wideBtn span { font-size: 13px; margin: 0; color: var(--text); }
+.metaH { font-family: Cinzel, Georgia, serif; color: var(--gold); margin: 10px 0 6px; } .metaH small { font-family: system-ui; color: var(--muted); font-weight: 500; font-size: 11px; margin-left: 6px; }
+.campDetail { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+.campDetail h4 { margin: 0 0 4px; color: var(--gold); font-family: Cinzel, Georgia, serif; } .campDetail p { margin: 2px 0 6px; font-size: 13px; }
+.campPlay { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+.campHero { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; font-weight: 700; font-size: 12px; }
+.campHero canvas { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--gold); }
+.campGrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.campTile { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; gap: 2px; min-height: 70px; }
+.campTile small { color: var(--muted); font-size: 10px; } .campTile b { font-size: 11.5px; text-align: center; line-height: 1.15; }
+.campTile.on { border: 2px solid var(--gold); box-shadow: 0 0 12px rgba(233, 196, 106, 0.35); } .campTile.locked { opacity: 0.4; }
+.stars { color: #ffd84d; letter-spacing: 1px; font-size: 13px; }
+.armGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+.armCard { display: flex; align-items: center; gap: 8px; background: linear-gradient(#2c2142, #1b1429); border: 1px solid rgba(233, 196, 106, 0.25); border-radius: 10px; padding: 6px 8px; }
+.armCard.eq { border-color: var(--gold); } .armCard.locked .armIcon { filter: grayscale(1); opacity: 0.6; }
+.armIcon { font-size: 26px; width: 40px; text-align: center; } .armTxt { flex: 1; display: flex; flex-direction: column; } .armTxt small { color: var(--muted); font-size: 11px; line-height: 1.25; }
+.armTxt .armLock { color: #ffb36a; } .armBtn { min-width: 84px; text-align: center; font-size: 12px; padding: 6px 8px; font-weight: 800; color: var(--gold); }
+.roadItem { display: flex; flex-direction: column; align-items: center; font-size: 22px; } .roadItem b { font-size: 10px; text-align: center; }
+.mastBox { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 13px; } .mastBox .bar { flex: 1; height: 8px; } .mastBox button { padding: 5px 12px; font-size: 13px; }
+.mastRow { display: flex; align-items: center; gap: 10px; }
+.talTier { margin: 10px 0; } .talTier.locked { opacity: 0.5; } .talHead { font-weight: 800; color: var(--gold); font-size: 13px; margin-bottom: 4px; }
+.talOpts { display: flex; align-items: stretch; gap: 6px; } .talOr { align-self: center; color: var(--muted); font-size: 11px; }
+.talOpt { flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 10px; } .talOpt small { color: var(--muted); font-size: 11.5px; }
+.talOpt.on { border: 2px solid #9cf07a; background: linear-gradient(#2f5a32, #1a3a1e); box-shadow: 0 0 12px rgba(156, 240, 122, 0.3); }
+.achDesc { color: var(--muted); font-weight: 500; font-size: 11px; margin-left: 4px; }
+.rwCamp, .rwMast { margin-top: 6px; font-size: 13px; font-weight: 700; } .rwCamp { color: #ffe9a8; } .rwMast { color: #cfe6ff; }
+.item.locked .id { color: #ffb36a; }
+@media (max-width: 760px) { .campGrid { grid-template-columns: repeat(3, 1fr); } .campDetail { grid-template-columns: 1fr; } }

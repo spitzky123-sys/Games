@@ -20,21 +20,35 @@
     demo.events.length = 0;
   }
 
-  function start(heroId, diff) {
+  let lastStart = null, themeBeforeStage = null;
+  // AI talents: hard opponents bring a random set to match a levelled-up player
+  const aiTalents = diff => diff === 'hard' ? [0, 1, 2].map(() => U.randInt(0, 1)) : null;
+  function start(heroId, diff, stage) {
+    lastStart = [heroId, diff, stage];
+    const st = stage !== undefined && stage !== null ? Profile.CAMPAIGN[stage] : null;
+    if (st) diff = st.diff;
+    // campaign stages can force a map
+    if (st && st.map && st.map !== Theme.id) { themeBeforeStage = Theme.id; Theme.set(st.map); Render.setTheme(st.map); }
     const others = HEROES.map(h => h.id).filter(id => id !== heroId);
     const foe = U.pick(others);
-    game = new Game({ heroes: [heroId, foe], ai: [false, true], difficulty: [null, diff], holiday: Theme.id === 'xmas' });
+    game = new Game({
+      heroes: [heroId, foe], ai: [false, true], difficulty: [null, diff], holiday: Theme.id === 'xmas',
+      talents: [Profile.talentsFor(heroId), aiTalents(diff)], relics: [Profile.relic, null], itemUnlocks: [Profile.items, null],
+      mods: st ? st.mods : null, stage: st ? stage : null,
+    });
     demo = null;
     pauseReasons.clear();
     UI.buildHud(game);
     window.__game = game; // debug handle
-    UI.toast(`You: ${HERO_BY_ID[heroId].name} vs ${HERO_BY_ID[foe].name} (${diff})`, 'big');
+    UI.toast(st ? `⚔ Stage ${stage + 1}: ${st.name}` : `You: ${HERO_BY_ID[heroId].name} vs ${HERO_BY_ID[foe].name} (${diff})`, 'big');
+    if (st) UI.toast(st.desc, 'good');
     if (Theme.id === 'xmas') UI.toast('❄ Winter Holiday map — happy holidays!', 'good');
     UI.toast('First wave in ' + WAVE_FIRST + 's — learn a skill and send some creeps!', 'good');
   }
   function quit() {
     game = null;
     pauseReasons.clear();
+    if (themeBeforeStage) { Theme.set(themeBeforeStage); Render.setTheme(themeBeforeStage); themeBeforeStage = null; }
     newDemo();
     UI.showMenu();
     Meta.refreshBar();
@@ -67,7 +81,7 @@
   function boot() {
     try {
       Render.init(canvas);
-      UI.initMenu({ start, quit, resume: () => setPaused(false, 'menu'), togglePause, setPaused, setMap });
+      UI.initMenu({ start, again: () => lastStart && start(...lastStart), quit, resume: () => setPaused(false, 'menu'), togglePause, setPaused, setMap });
       UI.initHudButtons();
       UI.initInput(canvas);
       newDemo();

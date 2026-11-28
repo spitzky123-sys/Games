@@ -214,7 +214,7 @@ const ABIL = {
 // ---------------------------------------------------------------------------
 const Targeting = {
   best(h, i) {
-    const a = h.def.abilities[i], L = h.lane;
+    const a = h.abil(i), L = h.lane;
     const live = L.creeps.filter(c => c.alive);
     if (a.type === 'passive') return null;
     if (a.type === 'self') {

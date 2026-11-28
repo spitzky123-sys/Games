@@ -33,6 +33,12 @@ To play anywhere, host the `herolines/` folder on any static host, for example G
 - **Rewards track** to level 30 (coins every level, heroes at milestones), **3 daily quests**, **7-day login rewards**.
 - **Rewarded ads** (optional for the player): double match coins, free coins (3/day), double daily reward, swap a quest. `js/ads.js` uses AdMob inside the Android app and a placeholder ad in the browser. See **ANDROID.md** for packaging on Google Play.
 
+### Step 2 depth
+- **Hero mastery** (ranks 1–10 per hero, coin rewards) and **talents**: at mastery ranks 2/4/6 pick one of two small upgrades per tier (free to change).
+- **Armory:** 6 starting relics (pick one per match) and 6 extra shop items, unlocked by level or coins.
+- **Campaign:** 15 stages vs the AI with rule twists, 1–3 stars, first-clear and 3-star rewards.
+- **Achievements:** 20 lifetime goals paying coins.
+
 ## Game systems
 - **Waves:** a creep wave arrives every 36s in both lanes. Every 5th wave is a boss. After wave 20 the waves escalate sharply so that games end (usually 15–25 minutes).
 - **Economy:** gold comes from kills and from income paid every 15s. Each send costs gold, permanently adds income and uses one stock charge; charges refill over time. Higher send tiers unlock as waves progress.

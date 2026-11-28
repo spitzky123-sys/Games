@@ -254,10 +254,34 @@ class Hero extends Unit {
     this.hp = this.maxHp; this.mana = this.maxMana;
   }
 
+  // ability definition with this hero's talent modifiers applied (cached)
+  abil(i) {
+    if (!this._abil) {
+      const m = this.abilMods || {};
+      this._abil = this.def.abilities.map((a, k) => applyAbilityMods(a, m[k]));
+    }
+    return this._abil[i];
+  }
+  // apply talents ([choice per tier]) and extra flat stats (relics)
+  applyTalents(choices) {
+    this.abilMods = {}; this.statMods = this.statMods || {};
+    (TALENTS[this.def.id] || []).forEach((tier, ti) => {
+      const c = choices && choices[ti];
+      if (c !== 0 && c !== 1) return;
+      const t = tier[c];
+      if (t.ab !== undefined) {
+        const cur = this.abilMods[t.ab] || {};
+        this.abilMods[t.ab] = Object.assign({}, cur, t.mods, { vals: Object.assign({}, cur.vals || {}, t.mods.vals || {}) });
+      }
+      if (t.stat) for (const k in t.stat) this.statMods[k] = (this.statMods[k] || 0) + t.stat[k];
+    });
+    this._abil = null;
+    this.recalc();
+  }
   av(i, key) { // ability value at current level
     const lv = this.abilLv[i];
     if (!lv) return 0;
-    return this.def.abilities[i].vals[key][lv - 1];
+    return this.abil(i).vals[key][lv - 1];
   }
   passiveIdx(id) { return this.def.abilities.findIndex(a => a.id === id); }
   pv(id, key) { const i = this.passiveIdx(id); return i < 0 ? 0 : this.av(i, key); }
@@ -265,7 +289,8 @@ class Hero extends Unit {
   recalc() {
     const D = this.def, L = this.level - 1;
     const b = { dmg: 0, armor: 0, str: 0, agi: 0, int: 0, ms: 0, msPct: 0, ias: 0, hpRegen: 0, manaRegen: 0,
-      hp: 0, spellAmp: 0, lifesteal: 0, cleave: 0, slowOnHit: 0, chain: 0, reflect: 0, dmgTaken: 1, size: 0 };
+      hp: 0, spellAmp: 0, lifesteal: 0, cleave: 0, slowOnHit: 0, chain: 0, reflect: 0, dmgTaken: 1, size: 0, income: 0, cdr: 0, range: 0 };
+    if (this.statMods) for (const k in this.statMods) b[k] += this.statMods[k];
     for (const it of this.items) {
       if (!it) continue;
       const s = ITEM_BY_ID[it].stats;
@@ -304,7 +329,8 @@ class Hero extends Unit {
     this.atkCd = D.bat / (1 + this.ias);
     this.ms = (D.ms + b.ms) * (1 + b.msPct);
     this.spellAmp = 1 + this.int * 0.013 + b.spellAmp;
-    this.cdr = Math.min(0.45, this.int * 0.0022);
+    this.cdr = Math.min(0.5, this.int * 0.0022 + b.cdr);
+    this.incomeBonus = b.income;
     this.lifesteal = b.lifesteal;
     this.cleave = b.cleave;
     this.slowOnHit = b.slowOnHit;
@@ -312,7 +338,7 @@ class Hero extends Unit {
     this.reflect = b.reflect;
     this.dmgTaken = b.dmgTaken;
     this.size = 1 + b.size;
-    this.range = D.range;
+    this.range = D.range + b.range;
   }
 
   get untargetable() { return !!this.channel; }
@@ -351,13 +377,13 @@ class Hero extends Unit {
   }
 
   canCast(i) {
-    const a = this.def.abilities[i], lv = this.abilLv[i];
+    const a = this.abil(i), lv = this.abilLv[i];
     if (!lv || a.type === 'passive' || !this.alive || this.stun > 0 || this.channel) return false;
     return this.cds[i] <= 0 && this.mana >= a.mana[lv - 1];
   }
   cast(i, target) {
     if (!this.canCast(i)) return false;
-    const a = this.def.abilities[i], lv = this.abilLv[i];
+    const a = this.abil(i), lv = this.abilLv[i];
     let t = target;
     if (a.type === 'point' || a.type === 'dir') {
       if (!t) return false;
@@ -646,6 +672,7 @@ class Lane {
     p.addGold(c.bounty);
     p.stats.kills++;
     if (c.boss) p.stats.bosses++;
+    if (c.type === 'tyrant') p.stats.tyrants++;
     if (this.hero) this.hero.gainXp(c.xp);
     this.addText(c.x, c.y - 20, '+' + c.bounty, '#ffd84d', c.boss ? 20 : 13);
     this.addFx('death', { x: c.x, y: c.y, r: c.r, type: c.type, ang: c.facing }, c.boss ? 1.4 : 0.8);
@@ -755,7 +782,7 @@ class Player {
     this.gold = START_GOLD; this.income = START_INCOME; this.lives = START_LIVES;
     this.stock = {}; this.stockT = {};
     for (const s of SENDS) { this.stock[s.id] = s.stock; this.stockT[s.id] = 0; }
-    this.stats = { sent: 0, sentGold: 0, kills: 0, leaks: 0, goldEarned: 0, bosses: 0, casts: 0 };
+    this.stats = { sent: 0, sentGold: 0, kills: 0, leaks: 0, goldEarned: 0, bosses: 0, casts: 0, tyrants: 0 };
     this.heroId = heroId;
     this.ai = null;
     this.goldMult = 1;
@@ -790,7 +817,27 @@ class Game {
         if (cfg.difficulty[i] === 'hard') p.goldMult = 1.12;
         if (cfg.difficulty[i] === 'easy') p.goldMult = 0.9;
       }
+      p.itemUnlocks = cfg.itemUnlocks ? cfg.itemUnlocks[i] : null; // null = every item allowed
+      if (cfg.talents && cfg.talents[i]) p.hero.applyTalents(cfg.talents[i]);
+      if (cfg.relics && cfg.relics[i]) this.applyRelic(p, cfg.relics[i]);
     }
+    // campaign rules
+    const m = cfg.mods || {};
+    this.waveInterval = WAVE_INTERVAL * (m.waveSpeed || 1);
+    this.hpMult = m.creepHp || 1;
+    if (m.lives) this.players[0].lives = m.lives;
+    if (m.startGold) for (const p of this.players) { p.gold += m.startGold; if (p.ai) p.ai.onGold(m.startGold); }
+    if (m.aiGold) this.players[1].goldMult *= m.aiGold;
+  }
+
+  applyRelic(p, id) {
+    const h = p.hero;
+    if (id === 'satchel') { h.potions.hp += 2; h.potions.mp += 1; }
+    else if (id === 'coinpurse') { p.gold += 150; if (p.ai) p.ai.onGold(150); }
+    else if (id === 'tradepact') p.income += 5;
+    else if (id === 'warbanner') { h.statMods = h.statMods || {}; h.statMods.dmg = (h.statMods.dmg || 0) + 8; h.statMods.armor = (h.statMods.armor || 0) + 2; h.recalc(); }
+    else if (id === 'scholar') h.gainXp(300);
+    else if (id === 'hourglass') { h.statMods = h.statMods || {}; h.statMods.cdr = (h.statMods.cdr || 0) + 0.1; h.recalc(); }
   }
 
   emit(type, data) {
@@ -802,13 +849,13 @@ class Game {
     this.time += dt;
     if (this.time >= this.nextWaveT) {
       this.waveNum++;
-      this.nextWaveT += WAVE_INTERVAL;
+      this.nextWaveT += this.waveInterval;
       this.spawnWave(this.waveNum);
     }
     this.incomeT -= dt;
     if (this.incomeT <= 0) {
       this.incomeT += INCOME_INTERVAL;
-      for (const p of this.players) p.addGold(p.income);
+      for (const p of this.players) p.addGold(p.income + (p.hero.incomeBonus || 0));
       this.emit('income', {});
       this.emit('sfx', { name: 'income', lane: -1 });
     }
@@ -834,7 +881,8 @@ class Game {
 
   spawnWave(n) {
     const holiday = !!this.cfg.holiday && holidayBossWave(n);
-    const def = holiday ? HOLIDAY_WAVE : waveDef(n), mul = waveMul(n);
+    const def = holiday ? HOLIDAY_WAVE : waveDef(n), mul = Object.assign({}, waveMul(n));
+    mul.hp *= this.hpMult;
     for (const L of this.lanes) {
       for (const grp of def) for (let i = 0; i < grp.n; i++) L.waveQueue.push({ type: grp.t, mul, sentBy: -1 });
     }
@@ -858,7 +906,8 @@ class Game {
     p.stats.sent += s.count;
     p.stats.sentGold += s.cost;
     const L = this.lanes[1 - pid];
-    const mul = sendMul(this.waveNum);
+    const mul = Object.assign({}, sendMul(this.waveNum));
+    mul.hp *= this.hpMult;
     for (let i = 0; i < s.count; i++) L.sendQueue.push({ type: s.creep, mul, sentBy: pid });
     this.emit('send', { from: pid, creep: s.creep, count: s.count });
     if (!p.isAI) this.emit('sfx', { name: 'send', lane: -1 });
@@ -870,6 +919,7 @@ class Game {
   canBuy(pid, itemId) {
     const p = this.players[pid], it = ITEM_BY_ID[itemId], h = p.hero;
     if (!it || p.gold < it.cost || !this.itemUnlocked(it) || this.over) return false;
+    if (it.meta && p.itemUnlocks && !p.itemUnlocks.includes(it.id)) return false;
     if (it.consumable) return h.potions[it.consumable] < 9;
     if (it.tome) return true;
     return h.items.includes(null);

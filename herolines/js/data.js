@@ -323,7 +323,75 @@ const ITEMS = [
   { id: 'cleaver', name: 'Butcher\'s Cleaver', icon: '🔪', tier: 3, cost: 1500, stats: { dmg: 35, cleave: 0.35 }, desc: '+35 damage, attacks cleave 35%' },
   { id: 'aegis', name: 'Aegis of Valor', icon: '🔰', tier: 3, cost: 1700, stats: { armor: 12, hp: 500, hpRegen: 8 }, desc: '+12 armor, +500 HP, +8 HP regen' },
 ];
+// Armory items: unlocked through progression (level or coins) and then sold in the in-match shop.
+ITEMS.push(
+  { id: 'goldcharm', name: "Merchant's Charm", icon: '🪬', tier: 1, cost: 300, meta: true, stats: { income: 4 }, desc: '+4 gold every income tick' },
+  { id: 'windboots', name: 'Windwalker Boots', icon: '🌬️', tier: 2, cost: 700, meta: true, stats: { ms: 80, ias: 0.1 }, desc: '+80 move speed, +10% attack speed' },
+  { id: 'thornmail', name: 'Thorn Mail', icon: '🌵', tier: 2, cost: 800, meta: true, stats: { armor: 5, reflect: 0.15 }, desc: '+5 armor, reflect 15% damage taken' },
+  { id: 'echogem', name: 'Echo Gem', icon: '💎', tier: 2, cost: 900, meta: true, stats: { cdr: 0.12, manaRegen: 1.5 }, desc: '−12% cooldowns, +1.5 mana regen' },
+  { id: 'executioner', name: "Executioner's Axe", icon: '🪓', tier: 3, cost: 1600, meta: true, stats: { dmg: 42, ias: 0.15 }, desc: '+42 damage, +15% attack speed' },
+  { id: 'starfire', name: 'Starfire Staff', icon: '🌟', tier: 3, cost: 1500, meta: true, stats: { int: 22, spellAmp: 0.12, manaRegen: 2 }, desc: '+22 Int, +12% spell damage, +2 mana regen' },
+);
 const ITEM_BY_ID = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+
+// Starting relics: pick one before a match.
+const RELICS = [
+  { id: 'satchel', name: 'Potion Satchel', icon: '🎒', desc: 'Start with 2 healing potions and 1 mana potion.' },
+  { id: 'coinpurse', name: 'Coin Purse', icon: '👛', desc: 'Start with +150 gold.' },
+  { id: 'tradepact', name: 'Trade Pact', icon: '📜', desc: 'Start with +5 income.' },
+  { id: 'warbanner', name: 'War Banner', icon: '🚩', desc: 'Permanently +8 damage and +2 armor.' },
+  { id: 'scholar', name: "Scholar's Tome", icon: '📖', desc: 'Your hero starts with 300 bonus experience.' },
+  { id: 'hourglass', name: 'Sands of Time', icon: '⏳', desc: 'Permanently −10% ability cooldowns.' },
+];
+const RELIC_BY_ID = Object.fromEntries(RELICS.map(r => [r.id, r]));
+
+// Talents: 3 tiers per hero, choose 1 of 2 in each (unlocked by hero mastery).
+// mods on an ability: radius/width/range/mana/cd multipliers, vals: { key: ['*'|'+', value] }
+// stat: flat bonuses added to the hero's stats.
+const TALENTS = {
+  warden: [
+    [{ name: 'Wide Slam', desc: 'Thunder Slam radius +20%', ab: 0, mods: { radius: 1.2 } }, { name: 'Concussion', desc: 'Thunder Slam stuns 0.4s longer', ab: 0, mods: { vals: { stun: ['+', 0.4] } } }],
+    [{ name: 'Iron Skin', desc: '+3 armor', stat: { armor: 3 } }, { name: 'Second Wind', desc: '+6 HP regen', stat: { hpRegen: 6 } }],
+    [{ name: 'Fault Line', desc: 'Earthsplitter damage +20%', ab: 3, mods: { vals: { dmg: ['*', 1.2] } } }, { name: 'Tremor', desc: 'Earthsplitter cooldown −20%', ab: 3, mods: { cd: 0.8 } }],
+  ],
+  shade: [
+    [{ name: 'Ambush', desc: 'Shadow Step damage +25%', ab: 0, mods: { vals: { dmg: ['*', 1.25] } } }, { name: 'Flicker', desc: 'Shadow Step cooldown −25%', ab: 0, mods: { cd: 0.75 } }],
+    [{ name: 'Cyclone', desc: 'Blade Fury radius +20%', ab: 1, mods: { radius: 1.2 } }, { name: 'Razorwind', desc: 'Blade Fury damage +20%', ab: 1, mods: { vals: { dps: ['*', 1.2] } } }],
+    [{ name: 'Fleet Foot', desc: '+30 move speed, +8% attack speed', stat: { ms: 30, ias: 0.08 } }, { name: 'Thousand Cuts', desc: 'Phantom Assault strikes 3 more times', ab: 3, mods: { vals: { hits: ['+', 3] } } }],
+  ],
+  ranger: [
+    [{ name: 'Broadhead', desc: 'Piercing Shot damage +20%', ab: 0, mods: { vals: { dmg: ['*', 1.2] } } }, { name: 'Wide Arc', desc: 'Piercing Shot width +40%', ab: 0, mods: { width: 1.4 } }],
+    [{ name: 'Deep Freeze', desc: 'Frost Trap slows 10% more', ab: 2, mods: { vals: { slow: ['+', 10] } } }, { name: 'Big Trap', desc: 'Frost Trap radius +20%', ab: 2, mods: { radius: 1.2 } }],
+    [{ name: 'Eagle Eye', desc: '+60 attack range', stat: { range: 60 } }, { name: 'Tempest', desc: 'Arrow Storm damage +20%', ab: 3, mods: { vals: { dmg: ['*', 1.2] } } }],
+  ],
+  pyro: [
+    [{ name: 'Big Bang', desc: 'Fireball radius +20%', ab: 0, mods: { radius: 1.2 } }, { name: 'Efficient Flames', desc: 'Fireball costs 25% less mana', ab: 0, mods: { mana: 0.75 } }],
+    [{ name: 'Wildfire', desc: 'Flame Wave burn +40%', ab: 1, mods: { vals: { burn: ['*', 1.4] } } }, { name: 'Firewall', desc: 'Flame Wave width +30%', ab: 1, mods: { width: 1.3 } }],
+    [{ name: 'Cataclysm', desc: 'Meteor Rain damage +20%', ab: 3, mods: { vals: { dmg: ['*', 1.2] } } }, { name: 'Inferno', desc: '+8% spell damage', stat: { spellAmp: 0.08 } }],
+  ],
+  oracle: [
+    [{ name: 'Permafrost', desc: 'Frost Nova slows 10% more', ab: 0, mods: { vals: { slow: ['+', 10] } } }, { name: 'Quick Chill', desc: 'Frost Nova cooldown −20%', ab: 0, mods: { cd: 0.8 } }],
+    [{ name: 'Whiteout', desc: 'Blizzard damage +20%', ab: 1, mods: { vals: { dmg: ['*', 1.2] } } }, { name: 'Vast Storm', desc: 'Blizzard radius +20%', ab: 1, mods: { radius: 1.2 } }],
+    [{ name: 'Ice Age', desc: 'Glacial Tomb freezes 0.5s longer', ab: 3, mods: { vals: { stun: ['+', 0.5] } } }, { name: 'Clarity', desc: '+2 mana regen', stat: { manaRegen: 2 } }],
+  ],
+  berserker: [
+    [{ name: 'Gore', desc: 'Blood Whirl damage +20%', ab: 0, mods: { vals: { dmg: ['*', 1.2] } } }, { name: 'Restless', desc: 'Blood Whirl cooldown −20%', ab: 0, mods: { cd: 0.8 } }],
+    [{ name: 'Battle Trance', desc: 'Frenzy attack speed +20%', ab: 1, mods: { vals: { ias: ['+', 20] } } }, { name: 'Bloodthirst', desc: '+6% lifesteal', stat: { lifesteal: 0.06 } }],
+    [{ name: 'Colossus', desc: 'Rampage damage +30', ab: 3, mods: { vals: { dmg: ['+', 30] } } }, { name: 'Hardened', desc: 'Rampage armor +4', ab: 3, mods: { vals: { armor: ['+', 4] } } }],
+  ],
+};
+function applyAbilityMods(a, m) {
+  if (!m) return a;
+  const c = Object.assign({}, a);
+  for (const k of ['radius', 'width', 'range']) if (m[k] && a[k]) c[k] = a[k] * m[k];
+  if (m.mana && a.mana) c.mana = a.mana.map(v => Math.round(v * m.mana));
+  if (m.cd && a.cd) c.cd = a.cd.map(v => v * m.cd);
+  if (m.vals) {
+    c.vals = Object.assign({}, a.vals);
+    for (const k in m.vals) { const [op, v] = m.vals[k]; if (a.vals[k]) c.vals[k] = a.vals[k].map(x => op === '*' ? x * v : x + v); }
+  }
+  return c;
+}
 
 // Display names can be re-themed (e.g. the Winter Holiday map) without touching stats.
 let CREEP_NAME_OVERRIDE = null;

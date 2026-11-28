@@ -68,6 +68,13 @@ const UI = (() => {
     $('btnStart').textContent = Profile.isUnlocked(h.id) ? 'Battle!' : '🔒 Locked';
     $('btnStart').classList.toggle('lockedBtn', !Profile.isUnlocked(h.id));
     Meta.refreshBar();
+    {
+      const mp = Profile.masteryProgress(h.id), tal = Profile.talentsFor(h.id).filter(c => c >= 0).length;
+      $('heroDetail').insertAdjacentHTML('beforeend', `<div class="mastBox"><span>⭐ Mastery rank <b>${mp.rank}</b></span>
+        <div class="bar xp"><div style="width:${mp.max ? 100 : mp.cur / mp.need * 100}%"></div></div>
+        <button id="btnTalents" class="ghost">✨ Talents ${tal}/3</button></div>`);
+      $('btnTalents').onclick = () => Meta.openTalents(h.id);
+    }
     const fig = HeroAngled.fullBody(h.id, 220, 280);
     fig.style.width = '110px'; fig.style.height = '140px';
     $('hdFig').appendChild(fig);
@@ -90,8 +97,8 @@ const UI = (() => {
     $('btnResume').onclick = () => hooks.resume();
     $('btnSound').onclick = () => { Sfx.setEnabled(!Sfx.enabled); updateSoundBtn(); };
     $('btnQuit').onclick = () => hooks.quit();
-    $('btnAgain').onclick = () => hooks.start(selHero, diff);
-    Meta.init({ onChange: () => buildMenu() });
+    $('btnAgain').onclick = () => hooks.again();
+    Meta.init({ onChange: () => buildMenu(), startStage: (i, heroId) => { selHero = heroId; goFullscreen(); hooks.start(heroId, diff, i); } });
     $('btnMenu').onclick = () => hooks.quit();
     $('btnRotateOk').onclick = () => { $('rotate').classList.add('hidden'); rotateDismissed = true; };
     updateSoundBtn();
@@ -251,7 +258,7 @@ const UI = (() => {
       Sfx.unlock();
       if (!game || game.over || state.viewLane !== state.myLane) return;
       b.setPointerCapture(e.pointerId);
-      const h = me().hero, a = h.def.abilities[i];
+      const h = me().hero, a = h.abil(i);
       aim = { i, sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId };
       if (a.type === 'passive' || !h.abilLv[i]) return;
       const t = Targeting.best(h, i);
@@ -262,7 +269,7 @@ const UI = (() => {
     b.addEventListener('pointermove', e => {
       if (!aim || e.pointerId !== aim.pid || !state.aim) return;
       const dx = e.clientX - aim.sx, dy = e.clientY - aim.sy, len = Math.hypot(dx, dy);
-      const h = me().hero, a = h.def.abilities[i];
+      const h = me().hero, a = h.abil(i);
       if (len > 14) aim.moved = true;
       if (aim.moved && a.type !== 'self') {
         const k = Math.min(1, len / 110) * (a.range || 0);
@@ -274,7 +281,7 @@ const UI = (() => {
     });
     const end = e => {
       if (!aim || e.pointerId !== aim.pid) return;
-      const h = me().hero, a = h.def.abilities[i];
+      const h = me().hero, a = h.abil(i);
       const cur = state.aim;
       state.aim = null;
       cz.classList.add('hidden'); cz.classList.remove('hot');
@@ -295,7 +302,7 @@ const UI = (() => {
   }
 
   function castAbility(i, at) {
-    const h = me().hero, a = h.def.abilities[i];
+    const h = me().hero, a = h.abil(i);
     if (!h.alive) return;
     if (!h.abilLv[i]) return toast('Ability not learned yet', 'bad');
     if (h.cds[i] > 0) return toast(`${a.name} is on cooldown`, 'bad');
@@ -392,7 +399,7 @@ const UI = (() => {
       if (k === '2') me().hero.usePotion('mp');
       const qi = ['q', 'w', 'e', 'r'].indexOf(k);
       if (qi >= 0 && !keys.has('shift')) {
-        const h = me().hero, a = h.def.abilities[qi];
+        const h = me().hero, a = h.abil(qi);
         if (e.shiftKey) { h.learn(qi); return; }
         const w = Render.screenToLane(mouse.x, mouse.y, state.myLane);
         castAbility(qi, a.type === 'self' ? null : w);
@@ -515,6 +522,10 @@ const UI = (() => {
         const locked = game.waveNum < TIER_UNLOCK[t];
         html += `<h4>${name}${locked ? `<small>🔒 unlocks at wave ${TIER_UNLOCK[t]}</small>` : ''}</h4><div class="itemGrid">`;
         for (const it of ITEMS.filter(x => x.tier === t)) {
+          if (it.meta && !Profile.hasItem(it.id)) {
+            html += `<div class="item locked"><div class="ii">${it.icon}</div><div><div class="in">${it.name}</div><div class="id">🔒 Unlock in the Armory</div></div></div>`;
+            continue;
+          }
           const can = game.canBuy(0, it.id);
           const extra = it.consumable ? ` (have ${h.potions[it.consumable]})` : '';
           html += `<button class="item ${locked ? 'locked' : can ? '' : 'cant'}" data-buy="${it.id}"><div class="ii">${it.icon}</div><div><div class="in">${it.name}</div><div class="id">${it.desc}${extra}</div><div class="ic">🪙 ${it.cost}</div></div></button>`;
@@ -623,6 +634,7 @@ const UI = (() => {
       const r = Profile.matchEnd({
         win, wave: g.waveNum, kills: a.stats.kills, sent: a.stats.sent, bosses: a.stats.bosses, casts: a.stats.casts,
         gold: a.stats.goldEarned, primary: a.hero.def.primary, diff: g.cfg.difficulty[1] || 'normal', map: g.cfg.holiday ? 'xmas' : 'classic',
+        heroId: a.hero.def.id, tyrants: a.stats.tyrants, lives: a.lives, startLives: (g.cfg.mods && g.cfg.mods.lives) || START_LIVES, stage: g.cfg.stage,
       });
       Meta.renderResults(r);
     }
@@ -668,7 +680,7 @@ const UI = (() => {
 
     // abilities
     for (let i = 0; i < abilBtns.length; i++) {
-      const A = abilBtns[i], a = A.a, lv = h.abilLv[i];
+      const A = abilBtns[i], a = h.abil(i), lv = h.abilLv[i];
       setClass(A.b, 'unlearned', !lv);
       A.pips.forEach((pp, k) => setClass(pp, 'on', k < lv));
       A.learn.classList.toggle('hidden', !h.canLearn(i));

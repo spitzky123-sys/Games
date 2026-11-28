@@ -639,7 +639,7 @@ const Render = (() => {
   }
 
   function drawAim(h, aim) {
-    const a = h.def.abilities[aim.i];
+    const a = h.abil(aim.i);
     ctx.save();
     ctx.globalAlpha = 0.9;
     if (a.range) {
