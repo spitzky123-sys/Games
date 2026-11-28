@@ -101,6 +101,23 @@ class Creep extends Unit {
     if (this.stun > 0) { this.stun -= dt; return; }
 
     // healer pulse
+    // holiday boss: summon minions + frost aura that slows the hero
+    if (this.T.summon) {
+      this.sumT = (this.sumT === undefined ? this.T.summon.every * 0.5 : this.sumT) - dt;
+      if (this.sumT <= 0) {
+        this.sumT = this.T.summon.every;
+        const s = this.T.summon, mul = waveMul(g.waveNum);
+        for (let i = 0; i < s.n; i++) {
+          const a = Math.random() * Math.PI * 2;
+          L.creeps.push(new Creep(L, s.type, mul, { x: this.x + Math.cos(a) * (this.r + 20), y: this.y + Math.sin(a) * (this.r + 20), wp: this.wp }));
+        }
+        L.addFx('summon', { x: this.x, y: this.y, r: this.r * 2 }, 0.8);
+        g.emit('sfx', { name: 'summon', lane: L.id });
+      }
+    }
+    if (this.T.chill && L.hero && L.hero.alive && U.dist2(this.x, this.y, L.hero.x, L.hero.y) < this.T.chillR * this.T.chillR) {
+      L.hero.addSlow(this.T.chill, 0.4);
+    }
     if (this.healAmt) {
       this.healT -= dt;
       if (this.healT <= 0) {
@@ -631,6 +648,13 @@ class Lane {
     this.addText(c.x, c.y - 20, '+' + c.bounty, '#ffd84d', c.boss ? 20 : 13);
     this.addFx('death', { x: c.x, y: c.y, r: c.r, type: c.type, ang: c.facing }, c.boss ? 1.4 : 0.8);
     this.game.emit('sfx', { name: c.boss ? 'bossdeath' : 'kill', lane: this.id });
+    if (c.T.gift) {
+      p.addGold(c.T.gift);
+      this.addText(c.x, c.y - 60, '🎁 +' + c.T.gift, '#ffe066', 24);
+      this.addFx('gift', { x: c.x, y: c.y, r: c.r }, 1.5);
+      this.game.emit('gift', { lane: this.id, gold: c.T.gift });
+      this.game.emit('sfx', { name: 'jingle', lane: this.id });
+    }
     if (c.T.onDeathSpawn) {
       const s = c.T.onDeathSpawn;
       const mul = waveMul(this.game.waveNum);
@@ -807,13 +831,14 @@ class Game {
   }
 
   spawnWave(n) {
-    const def = waveDef(n), mul = waveMul(n);
+    const holiday = !!this.cfg.holiday && holidayBossWave(n);
+    const def = holiday ? HOLIDAY_WAVE : waveDef(n), mul = waveMul(n);
     for (const L of this.lanes) {
       for (const grp of def) for (let i = 0; i < grp.n; i++) L.waveQueue.push({ type: grp.t, mul, sentBy: -1 });
     }
     const boss = def.some(g => CREEPS[g.t].boss);
-    this.emit('wave', { n, boss, name: def.map(g => creepName(g.t)).join(' + ') });
-    this.emit('sfx', { name: boss ? 'bosswave' : 'wave', lane: -1 });
+    this.emit('wave', { n, boss, holiday, name: def.map(g => creepName(g.t)).join(' + ') });
+    this.emit('sfx', { name: holiday ? 'jingle' : boss ? 'bosswave' : 'wave', lane: -1 });
   }
 
   sendUnlocked(s) { return this.waveNum >= s.unlock || (s.unlock <= 1); }

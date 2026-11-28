@@ -21,7 +21,7 @@ let totalT = 0, totalW = 0, played = 0;
 const levels = Object.fromEntries(ids.map(i => [i, []]));
 
 function play(a, b) {
-  const g = new ctx.Game({ heroes: [a, b], ai: [true, true], difficulty: [diff, diff] });
+  const g = new ctx.Game({ heroes: [a, b], ai: [true, true], difficulty: [diff, diff], holiday: !!process.env.HOLIDAY });
   g.emit = function (type, d) { if (type === 'herodeath') deaths[g.players[d.player].heroId]++; };
   const dt = 1 / 30;
   while (!g.over && g.time < 60 * 45) g.update(dt);

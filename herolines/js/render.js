@@ -226,6 +226,20 @@ const Render = (() => {
         if (f.r > 25) burst(f.x, f.y, 20, 'rgba(255,220,120,0.9)', 220, 0.6, 9, { mode: 'glow' });
         break;
       }
+      case 'summon':
+        burst(f.x, f.y, 30, 'rgba(255,255,255,0.95)', 220, 0.7, 5, { mode: 'solid', vz: 160, grav: 400 });
+        burst(f.x, f.y, 12, 'rgba(160,220,255,0.7)', 120, 0.8, 16, { mode: 'glow' });
+        break;
+      case 'gift': {
+        const cols = ['#ff4d4d', '#ffd84d', '#4db8ff', '#6dff8a', '#ff8af0', '#ffffff'];
+        for (let i = 0; i < 70; i++) {
+          const a = Math.random() * TAU, sp = U.rand(60, 320);
+          P({ x: f.x, y: f.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, vz: U.rand(150, 420), grav: 520, life: U.rand(0.9, 1.6), size: U.rand(2.5, 4.5), color: cols[i % cols.length], mode: 'solid' });
+        }
+        burst(f.x, f.y, 20, 'rgba(255,230,120,0.9)', 260, 0.7, 12, { mode: 'glow' });
+        if (curLane === viewLaneNow) { flash = 0.3; flashCol = '255,240,200'; }
+        break;
+      }
       case 'herodeath':
         burst(f.x, f.y, 40, 'rgba(120,20,20,0.8)', 160, 1, 10, { mode: 'soft', drag: 2 });
         break;
@@ -255,11 +269,10 @@ const Render = (() => {
   const feetY = c => c.y + c.r * 0.45;
   function creepTop(c) {
     const fly = c.flying ? 24 + Math.sin(c.anim * 3) * 4 : 0;
-    if (!HeroStyle.angled) return c.y - c.r - fly;
     const spr = CreepAngled.sprite(c.type, 0);
     return feetY(c) + spr.top - fly;
   }
-  function drawCreepAngled(c) {
+  function drawCreep(c) {
     const fly = c.flying ? 26 + Math.sin(c.anim * 3) * 4 : 0;
     const moving = c.stun <= 0 && c.animAtk <= 0;
     const frame = moving ? Math.floor(c.anim * (c.flying ? 6 : 5)) % 2 : 0;
@@ -277,6 +290,15 @@ const Render = (() => {
       ctx.beginPath(); ctx.ellipse(c.x, fy, c.r * 1.1, c.r * 0.5, 0, 0, TAU); ctx.fill();
     }
     const top = spr.top;
+    if (c.T.chill) {
+      const pr = c.T.chillR, pulse = 0.85 + Math.sin(time * 2) * 0.1;
+      ctx.globalAlpha = 0.28 * pulse;
+      ctx.drawImage(Art.soft('rgba(170,225,255,0.9)'), c.x - pr, fy - pr * 0.5, pr * 2, pr);
+      ctx.globalAlpha = 0.5; ctx.strokeStyle = '#dff4ff'; ctx.lineWidth = 2; ctx.setLineDash([8, 10]);
+      ctx.beginPath(); ctx.ellipse(c.x, fy, pr, pr * 0.5, 0, time * 0.3, time * 0.3 + TAU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      if (Math.random() < 0.5) P({ x: c.x + U.rand(-pr, pr), y: fy + U.rand(-pr * 0.4, pr * 0.4), vz: 30, life: 0.9, size: 3, color: 'rgba(255,255,255,0.9)', mode: 'solid' });
+    }
     if (c.boss) ctx.drawImage(Art.glow('rgba(255,60,40,0.35)'), c.x - c.r * 2, fy + top * 0.5 - c.r * 2 - fly, c.r * 4, c.r * 4);
     const bob = moving && !c.flying ? Math.abs(Math.sin(c.anim * 10)) * 1.8 : 0;
     const lunge = c.animAtk > 0 ? Math.sin(c.animAtk * Math.PI) * 6 : 0;
@@ -317,60 +339,6 @@ const Render = (() => {
     if ((c.type === 'drake' || c.type === 'dragon') && Math.random() < 0.1) P({ x: c.x + c._fl * c.r * 1.2, y: fy + top * 0.7 - fly, vz: 20, life: 0.4, size: 6, color: 'rgba(255,120,40,0.7)', mode: 'glow' });
   }
 
-  function drawCreep(c) {
-    if (HeroStyle.angled) return drawCreepAngled(c);
-    const fly = c.flying ? 24 + Math.sin(c.anim * 3) * 4 : 0;
-    const moving = c.stun <= 0 && c.animAtk <= 0;
-    const spr = Art.creepSprite(c.type, moving ? Math.floor(c.anim * (c.flying ? 6 : 5)) % 2 : 0);
-    const span = spr.span;
-    if (c.sentBy >= 0) {
-      ctx.strokeStyle = 'rgba(255,120,60,0.75)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(c.x, c.y + c.r * 0.35, c.r * 0.95, c.r * 0.48, 0, 0, TAU); ctx.stroke();
-    }
-    if (c.boss) ctx.drawImage(Art.glow('rgba(255,60,40,0.35)'), c.x - c.r * 2, c.y - c.r * 2 - fly, c.r * 4, c.r * 4);
-    if (c.slows.length) {
-      ctx.fillStyle = 'rgba(110,190,255,0.28)';
-      ctx.beginPath(); ctx.ellipse(c.x, c.y + c.r * 0.3, c.r * 1.1, c.r * 0.55, 0, 0, TAU); ctx.fill();
-    }
-    ctx.save();
-    const bob = moving && !c.flying ? Math.abs(Math.sin(c.anim * 10)) * 1.6 : 0;
-    ctx.translate(c.x, c.y - fly - bob);
-    const lunge = c.animAtk > 0 ? Math.sin(c.animAtk * Math.PI) * 6 : 0;
-    ctx.rotate(c.facing);
-    ctx.translate(lunge, 0);
-    const sq = moving ? 1 + Math.sin(c.anim * 10) * 0.025 : 1;
-    ctx.scale(sq, 2 - sq);
-    ctx.drawImage(spr, -span / 2, -span / 2, span, span);
-    if (c.hitFlash > 0) {
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5;
-      ctx.drawImage(spr, -span / 2, -span / 2, span, span);
-      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    }
-    ctx.restore();
-    if (c.stun > 0) {
-      if (c.stunKind === 'freeze') {
-        const s = c.r * 1.3, y = c.y - fly;
-        const g = ctx.createLinearGradient(c.x - s, y - s, c.x + s, y + s);
-        g.addColorStop(0, 'rgba(230,250,255,0.75)'); g.addColorStop(1, 'rgba(120,200,255,0.45)');
-        ctx.fillStyle = g; ctx.strokeStyle = 'rgba(240,252,255,0.95)'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(c.x - s, y - s * 0.5); ctx.lineTo(c.x - s * 0.3, y - s * 1.15); ctx.lineTo(c.x + s * 0.8, y - s * 0.9);
-        ctx.lineTo(c.x + s, y + s * 0.7); ctx.lineTo(c.x - s * 0.7, y + s * 0.95); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(c.x - s * 0.5, y - s * 0.6); ctx.lineTo(c.x + s * 0.2, y + s * 0.4); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke();
-      } else {
-        for (let i = 0; i < 3; i++) {
-          const a = time * 5 + i * TAU / 3;
-          ctx.drawImage(Art.glow('rgba(255,230,90,0.9)'), c.x + Math.cos(a) * c.r * 0.7 - 5, c.y - fly - c.r - 6 + Math.sin(a) * 4 - 5, 10, 10);
-        }
-      }
-    }
-    if (c.burns.length && Math.random() < 0.35) {
-      P({ x: c.x + U.rand(-c.r * 0.5, c.r * 0.5), y: c.y - fly + U.rand(-4, 4), vz: U.rand(40, 90), life: 0.45, size: U.rand(5, 9), color: 'rgba(255,120,30,0.85)', mode: 'glow' });
-    }
-    if (c.type === 'wraith' && Math.random() < 0.18) P({ x: c.x, y: c.y, vz: 20, life: 0.6, size: 6, color: 'rgba(150,230,255,0.6)', mode: 'glow' });
-    if ((c.type === 'drake' || c.type === 'dragon') && Math.random() < 0.08) P({ x: c.x + Math.cos(c.facing) * c.r, y: c.y - fly + Math.sin(c.facing) * c.r, vz: 20, life: 0.4, size: 6, color: 'rgba(255,120,40,0.7)', mode: 'glow' });
-    if (c.type === 'shaman' && Math.random() < 0.1) P({ x: c.x, y: c.y, vz: 50, life: 0.6, size: 5, color: 'rgba(120,255,220,0.7)', mode: 'glow' });
-  }
-
   function drawHeroUnit(h, badge) {
     if (!h.alive) return;
     const r = h.r * h.size * 1.15;
@@ -388,13 +356,8 @@ const Render = (() => {
     if (h.hitFlash > 0) ctx.drawImage(Art.glow('rgba(255,40,40,0.55)'), h.x - r * 1.6, h.y - r * 3.4, r * 3.2, r * 3.6);
     ctx.save();
     if (h.channel) ctx.globalAlpha = 0.65;
-    if (HeroStyle.angled) {
-      ctx.translate(h.x, h.y + r * 0.55);
-      HeroAngled.draw(ctx, h, time, 66 * h.size);
-    } else {
-      ctx.translate(h.x, h.y);
-      HeroArt.draw(ctx, h, time, r * 1.05, h.hasBuff('bladefury') ? time * 22 : undefined);
-    }
+    ctx.translate(h.x, h.y + r * 0.55);
+    HeroAngled.draw(ctx, h, time, 66 * h.size);
     ctx.restore();
     if (h.hasBuff('bladefury')) {
       ctx.strokeStyle = 'rgba(210,180,255,0.65)'; ctx.lineWidth = 4;
@@ -649,22 +612,12 @@ const Render = (() => {
           break;
         case 'death': {
           if (k > 0.6) break;
-          if (HeroStyle.angled) {
-            const sp = CreepAngled.sprite(f.type, 0), dir = Math.cos(f.ang) < 0 ? -1 : 1;
-            ctx.save(); ctx.globalAlpha = 0.85 * (1 - k / 0.6);
-            ctx.translate(f.x, f.y + f.r * 0.45); ctx.rotate(-dir * Math.min(1.4, k * 5));
-            ctx.scale(sp.scale * dir, sp.scale * (1 - k * 0.3));
-            ctx.filter = 'brightness(0.55)';
-            ctx.drawImage(sp.c, sp.x, sp.y, sp.w, sp.h);
-            ctx.filter = 'none';
-            ctx.restore();
-            break;
-          }
-          const spr = Art.creepSprite(f.type, 0), s = spr.span * (1 - k * 0.6);
-          ctx.save(); ctx.globalAlpha = 0.7 * (1 - k / 0.6);
-          ctx.translate(f.x, f.y); ctx.rotate(f.ang + k * 2);
-          ctx.filter = 'brightness(0.4)';
-          ctx.drawImage(spr, -s / 2, -s / 2, s, s);
+          const sp = CreepAngled.sprite(f.type, 0), dir = Math.cos(f.ang) < 0 ? -1 : 1;
+          ctx.save(); ctx.globalAlpha = 0.85 * (1 - k / 0.6);
+          ctx.translate(f.x, f.y + f.r * 0.45); ctx.rotate(-dir * Math.min(1.4, k * 5));
+          ctx.scale(sp.scale * dir, sp.scale * (1 - k * 0.3));
+          ctx.filter = 'brightness(0.55)';
+          ctx.drawImage(sp.c, sp.x, sp.y, sp.w, sp.h);
           ctx.filter = 'none';
           ctx.restore();
           break;
@@ -884,10 +837,9 @@ const Render = (() => {
       ctx.setLineDash([]);
     }
 
-    const ang = HeroStyle.angled;
-    for (const c of L.creeps) if (!c.flying) drawShadow(c.x, ang ? c.y + c.r * 0.5 : c.y, ang ? c.r * 0.85 : c.r);
+    for (const c of L.creeps) if (!c.flying) drawShadow(c.x, c.y + c.r * 0.5, c.r * 0.85);
     if (h.alive) drawShadow(h.x, h.y, h.r * h.size * 1.1);
-    for (const c of L.creeps) if (c.flying) drawShadow(c.x, (ang ? c.y + c.r * 0.5 : c.y + 10), c.r * 0.85, 12, 0.6);
+    for (const c of L.creeps) if (c.flying) drawShadow(c.x, c.y + c.r * 0.5, c.r * 0.85, 12, 0.6);
 
     const ground = L.creeps.filter(c => !c.flying).sort((a, b) => a.y - b.y);
     for (const c of ground) drawCreep(c);
@@ -918,7 +870,7 @@ const Render = (() => {
       }
     }
     if (h.alive) {
-      const w = 60, y = HeroStyle.angled ? h.y - 66 * h.size + 4 : h.y - h.r * h.size - 30;
+      const w = 60, y = h.y - 66 * h.size + 4;
       bar(h.x - w / 2, y, w, 6, h.hp / h.maxHp, mine ? '#46e06e' : '#ff5a4a', Math.min(20, Math.floor(h.maxHp / 250)));
       bar(h.x - w / 2, y + 8.5, w, 3, h.mana / h.maxMana, '#4aa3ff');
       ctx.font = '900 11px system-ui, sans-serif';

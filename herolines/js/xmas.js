@@ -11,7 +11,7 @@ const Theme = (() => {
   const CREEPS_X = {
     gnoll: 'Mischief Elf', wolf: 'Frost Wolf', spider: 'Gingerbread Man', archer: 'Snowball Imp', golem: 'Snow Golem',
     harpy: 'Frost Owl', shaman: 'Cocoa Gnome', ogre: 'Yeti', wraith: 'Ghost of Christmas Past', drake: 'Ice Wyvern',
-    titan: 'Toy Soldier Colossus', warlord: 'Krampus', broodmother: 'Gingerbread Witch', abomination: 'Abominable Snowman', dragon: 'Frost Dragon',
+    titan: 'Toy Soldier Colossus', warlord: 'Krampus', broodmother: 'Gingerbread Witch', abomination: 'Abominable Snowman', dragon: 'Frost Dragon', tyrant: 'The Snow Tyrant',
   };
   const HEROES_X = {
     warden: { name: 'Crackle', title: 'Nutcracker Captain', color: '#c0392b', role: 'Tank / Crowd control',
@@ -309,6 +309,7 @@ const Theme = (() => {
     wood: { type: 'skin', c: ['#ffe8cc', '#e8bc90', '#9a6a40'], mottle: 0.2, grain: 0.1 },
     cocoa: { type: 'leather', c: ['#a8785a', '#6a3a1a', '#2a1404'], mottle: 0.3, grain: 0.2 },
     mug: { type: 'metal', c: ['#ffffff', '#e8e0d0', '#9a8a6a'], mottle: 0.1, grain: 0.05 },
+    ice: { type: 'metal', c: ['#ffffff', '#a8e6ff', '#3a8ac0'], mottle: 0.05, grain: 0.05 },
   };
   const stripes = (x, path, bb, col = '#d8282c', w = 1.6, ang = 0.8) => {
     x.save(); path(x); x.clip(); x.translate((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2); x.rotate(ang);
@@ -511,7 +512,40 @@ const Theme = (() => {
     line(x, -5, -26, 7, -26, '#7a3aa0', 1.2);
     cane(x, 9, -26, 10, -1, 0.8);
   } };
+  const tyrant = { n: 16, b: [-26, -64, 30, 2], draw(x, f) {
+    const s = f ? 1.2 : -1.2;
+    glowAt(x, 0, -30, 34, 'rgba(150,215,255,0.35)');
+    // sack of coal slung behind
+    S(x, [[-22, -40], [-12, -46], [-8, -30], [-14, -20], [-24, -24]], { type: 'leather', c: ['#a8785a', '#6a4426', '#2a1608'], mottle: 0.5, grain: 0.35 });
+    for (const [cx, cy] of [[-18, -44], [-14, -46], [-20, -41]]) E(x, cx, cy, 2.2, 1.8, X.coal, { ao: 0.2 });
+    // lower body + legs of packed snow
+    E(x, -5 + s, -2, 5, 2.6, X.snow, { ao: 0.4 }); E(x, 6 - s, -2, 5, 2.6, X.snow, { ao: 0.4 });
+    E(x, 0, -14, 15, 13, X.snow, { seed: 3 });
+    E(x, 1, -33, 12.5, 11, X.snow, { seed: 5 });
+    // icy armour: belt and jagged shoulder plates
+    C(x, -13, -21, 14, -21, 2, 2, X.ice, { ao: 0.4 });
+    for (const [bx, dir] of [[-11, -1], [12, 1]]) {
+      Q(x, [[bx - 5, -38], [bx + 5, -38], [bx + 6 * dir, -47], [bx + 2 * dir, -42], [bx - 1 * dir, -49], [bx - 3 * dir, -42]], X.ice, { ao: 0.5 });
+    }
+    for (const by of [-36, -31, -26]) E(x, 7, by, 1.3, 1.3, X.coal, { ao: 0.1 });
+    // head with icicle teeth and burning coal eyes
+    E(x, 3, -50, 9, 8.2, X.snow, { seed: 9 });
+    eye(x, 4, -51.5, 1.3, 'rgba(255,90,40,0.95)'); eye(x, 9.5, -51, 1.1, 'rgba(255,90,40,0.95)');
+    for (let i = 0; i < 5; i++) Q(x, [[2 + i * 2, -46], [4 + i * 2, -46], [3 + i * 2, -42.5 + (i % 2)]], X.icing, { ao: 0.2 });
+    Q(x, [[9, -49], [17, -48], [9, -47]], X.carrot, { ao: 0.2 });
+    // ice crown with gems
+    const crown = [[-6, -56], [-4, -63], [-1, -57.5], [2, -66], [5, -57.5], [8, -63], [11, -56]];
+    Q(x, crown.concat([[11, -55], [-6, -55]]), X.ice, { ao: 0.4 });
+    for (const [gx, gy, col] of [[-1, -57.5, '#ff5a5a'], [2, -60, '#5ad8ff'], [5, -57.5, '#6dff8a']]) { glowAt(x, gx, gy, 3, col); E(x, gx, gy, 1.1, 1.1, X.ice, { ao: 0.1 }); }
+    // arm with a frozen candy-cane sceptre
+    C(x, 10, -36, 20, -26, 4, 3.4, X.ice);
+    cane(x, 21, -12, 24, -48, 1.4);
+    glowAt(x, 24, -50, 6, 'rgba(160,230,255,0.8)');
+    E(x, 24, -50, 2.6, 2.6, X.ice, { ao: 0.2 });
+    E(x, 20, -26, 3.6, 3.4, X.ice);
+  } };
   const set = {
+    tyrant,
     warlord: krampus,
     broodmother: witch,
     dragon: { n: 24, b: [-30, -48, 34, 2], draw: (x, f) => wyvern(x, f, true) },

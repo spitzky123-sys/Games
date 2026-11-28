@@ -283,7 +283,9 @@ const CreepAngled = (() => {
   // build every sprite ahead of time without blocking the UI
   function prewarm() {
     const keys = [];
-    for (const t of Object.keys(D)) for (const f of [0, 1]) keys.push([t, f]);
+    const th = (typeof Theme !== 'undefined' && Theme.id) || 'classic';
+    const types = new Set([...Object.keys(D), ...Object.keys(SETS[th] || {})]);
+    for (const t of types) for (const f of [0, 1]) keys.push([t, f]);
     let i = 0;
     const step = () => { if (i < keys.length) { sprite(keys[i][0], keys[i][1]); i++; setTimeout(step, 16); } };
     setTimeout(step, 300);

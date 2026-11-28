@@ -43,6 +43,9 @@ const CREEPS = {
   warlord:     { name: 'Gnoll Warlord',   hp: 850, dmg: 40, armor: 4, speed: 50, range: 36, atkCd: 1.5, bounty: 80,  xp: 220, radius: 28, lives: 5, boss: true },
   broodmother: { name: 'Broodmother',     hp: 1000, dmg: 34, armor: 3, speed: 50, range: 34, atkCd: 1.3, bounty: 90,  xp: 240, radius: 30, lives: 5, boss: true, onDeathSpawn: { type: 'spider', n: 8 } },
   abomination: { name: 'Abomination',     hp: 1500, dmg: 50, armor: 2, speed: 46, range: 38, atkCd: 1.7, bounty: 110, xp: 280, radius: 32, lives: 5, boss: true, regen: 0.01 },
+  // holiday boss: summons gingerbread minions, chills nearby heroes, drops presents (bonus gold) on death
+  tyrant:      { name: 'Snow Tyrant',     hp: 1700, dmg: 50, armor: 4, speed: 40, range: 44, atkCd: 1.8, bounty: 180, xp: 420, radius: 40, lives: 5, boss: true,
+                 summon: { type: 'spider', n: 2, every: 9 }, chill: 0.2, chillR: 220, gift: 250 },
   dragon:      { name: 'Elder Dragon',    hp: 1700, dmg: 55, armor: 6, speed: 44, range: 240, atkCd: 1.8, bounty: 140, xp: 320, radius: 36, lives: 5, boss: true, flying: true, ranged: true, proj: 'fire' },
 };
 
@@ -80,6 +83,10 @@ function waveDef(n) {
   if (n < WAVES.length) return WAVES[n];
   return WAVES[16 + ((n - 16) % 10)];
 }
+// Winter Holiday map: a special boss wave every 12 waves
+const HOLIDAY_BOSS_EVERY = 12;
+function holidayBossWave(n) { return n >= HOLIDAY_BOSS_EVERY && n % HOLIDAY_BOSS_EVERY === 0; }
+const HOLIDAY_WAVE = [{ t: 'tyrant', n: 1 }, { t: 'spider', n: 8 }];
 function waveMul(n) {
   const k = n - 1;
   const late = n > 20 ? Math.pow(1.15, n - 20) : 1; // endgame escalation

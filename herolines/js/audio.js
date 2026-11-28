@@ -83,6 +83,11 @@ const Sfx = (() => {
     glacial: () => { noise(1, 0.4, 'highpass', 8000, 800); tone('sine', 220, 110, 1, 0.2); },
     bloodwhirl: () => { noise(0.35, 0.3, 'bandpass', 900, 2500, 0, 2); tone('sawtooth', 180, 90, 0.3, 0.08); },
     frenzy: () => { tone('sawtooth', 110, 220, 0.4, 0.12); noise(0.4, 0.2, 'bandpass', 500, 900, 0, 2); },
+    jingle: () => { // sleigh bells + a little melody
+      for (let i = 0; i < 8; i++) noise(0.08, 0.12, 'bandpass', 7000, 5000, i * 0.09, 6);
+      [784, 784, 784, 784, 784, 784, 784, 988, 659, 698, 784].forEach((f, i) => tone('triangle', f, 0, 0.18, 0.08, 0.05 + [0, .18, .36, .6, .78, .96, 1.2, 1.38, 1.56, 1.74, 1.92][i]));
+    },
+    summon: () => { noise(0.4, 0.2, 'highpass', 4000, 1500); tone('sine', 900, 1400, 0.25, 0.06); },
     rampage: () => { tone('sawtooth', 80, 160, 0.8, 0.2); noise(0.8, 0.3, 'lowpass', 600, 200); },
   };
 

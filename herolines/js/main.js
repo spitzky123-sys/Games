@@ -14,7 +14,7 @@
     const ids = HEROES.map(h => h.id);
     const a = U.pick(ids);
     let b = U.pick(ids); while (b === a) b = U.pick(ids);
-    demo = new Game({ heroes: [a, b], ai: [true, true], difficulty: ['hard', 'hard'] });
+    demo = new Game({ heroes: [a, b], ai: [true, true], difficulty: ['hard', 'hard'], holiday: Theme.id === 'xmas' });
     // fast-forward a little so there is action on screen
     for (let i = 0; i < 60 * 25; i++) demo.update(STEP);
     demo.events.length = 0;
@@ -23,7 +23,7 @@
   function start(heroId, diff) {
     const others = HEROES.map(h => h.id).filter(id => id !== heroId);
     const foe = U.pick(others);
-    game = new Game({ heroes: [heroId, foe], ai: [false, true], difficulty: [null, diff] });
+    game = new Game({ heroes: [heroId, foe], ai: [false, true], difficulty: [null, diff], holiday: Theme.id === 'xmas' });
     demo = null;
     pauseReasons.clear();
     UI.buildHud(game);

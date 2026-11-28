@@ -55,7 +55,7 @@ const UI = (() => {
     for (const b of $('diffSeg').children) b.classList.toggle('on', b.dataset.d === diff);
     for (const b of $('mapSeg').children) b.classList.toggle('on', b.dataset.m === Theme.id);
     document.body.classList.toggle('winter', Theme.id === 'xmas');
-    const fig = HeroStyle.fullBody(h.id, 220, 280);
+    const fig = HeroAngled.fullBody(h.id, 220, 280);
     fig.style.width = '110px'; fig.style.height = '140px';
     $('hdFig').appendChild(fig);
   }
@@ -71,13 +71,6 @@ const UI = (() => {
       goFullscreen();
       hooks.start(selHero, diff);
     };
-    const syncStyle = () => { for (const id of ['btnStyle', 'btnStyle2']) $(id).textContent = 'Hero art: ' + HeroStyle.name; };
-    const toggleStyle = () => {
-      HeroStyle.toggle(); syncStyle(); buildMenu();
-      if (game) { portraitFor = null; syncView(); }
-    };
-    $('btnStyle').onclick = toggleStyle; $('btnStyle2').onclick = toggleStyle;
-    syncStyle();
     $('btnHow').onclick = () => $('how').classList.remove('hidden');
     $('btnHowClose').onclick = () => $('how').classList.add('hidden');
     $('btnResume').onclick = () => hooks.resume();
@@ -164,7 +157,7 @@ const UI = (() => {
     for (const s of SENDS) {
       const c = document.createElement('button');
       c.className = 'send';
-      c.appendChild(HeroStyle.angled ? CreepAngled.icon(s.creep, 76) : Art.creepIcon(s.creep, 76));
+      c.appendChild(CreepAngled.icon(s.creep, 76));
       c.insertAdjacentHTML('beforeend', `<span class="cost">${s.cost}</span><span class="inc">+${s.income}</span><span class="stock"></span>${s.count > 1 ? `<span class="cnt">×${s.count}</span>` : ''}<div class="rst"></div>`);
       c.dataset.lock = 'W' + s.unlock;
       bindSend(c, s);
@@ -413,7 +406,7 @@ const UI = (() => {
     let best = null, bd = Infinity;
     for (const c of h.lane.creeps) {
       if (!c.alive) continue;
-      const d = U.dist(w.x, w.y, c.x, c.y - (c.flying ? 24 : 0) - (HeroStyle.angled ? c.r * 0.6 : 0));
+      const d = U.dist(w.x, w.y, c.x, c.y - (c.flying ? 24 : 0) - c.r * 0.6);
       if (d < c.r + 34 && d < bd) { bd = d; best = c; }
     }
     if (best) { h.cmd = { type: 'attack', target: best }; h.target = best; }
@@ -559,7 +552,10 @@ const UI = (() => {
           if (ev.lane === -1 || ev.lane === state.viewLane) Sfx.play(ev.name);
           break;
         case 'wave':
-          toast(ev.boss ? `⚠ BOSS WAVE ${ev.n}: ${ev.name}` : `Wave ${ev.n}: ${ev.name}`, 'big');
+          if (ev.holiday) {
+            toast(`🎄 HOLIDAY BOSS WAVE ${ev.n}: ${creepName('tyrant')}!`, 'big');
+            toast('It summons gingerbread men and chills nearby heroes. Slay it for a pile of presents!', 'good');
+          } else toast(ev.boss ? `⚠ BOSS WAVE ${ev.n}: ${ev.name}` : `Wave ${ev.n}: ${ev.name}`, 'big');
           if (ev.n === TIER_UNLOCK[2] || ev.n === TIER_UNLOCK[3]) toast('New items available in the shop!', 'good');
           {
             const un = SENDS.filter(s => s.unlock === ev.n && s.unlock > 1);
@@ -571,6 +567,10 @@ const UI = (() => {
             pendingSends[ev.creep] = (pendingSends[ev.creep] || 0) + ev.count;
             if (!sendFlushT) sendFlushT = 1.2;
           }
+          break;
+        case 'gift':
+          if (ev.lane === state.myLane) toast(`🎁 You toppled ${creepName('tyrant')}! +${ev.gold} gold in presents`, 'good');
+          else toast(`The enemy toppled their ${creepName('tyrant')}`, 'bad');
           break;
         case 'leak':
           if (ev.lane === state.myLane) toast(`Leak! −${ev.lives} ${ev.lives > 1 ? 'lives' : 'life'}`, 'bad');
