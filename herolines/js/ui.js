@@ -9,7 +9,7 @@ const UI = (() => {
   let hooks = {};
   let selHero = 'warden', diff = 'normal';
   try { selHero = localStorage.getItem('lb_hero') || 'warden'; diff = localStorage.getItem('lb_diff') || 'normal'; } catch (e) { /* ignore */ }
-  if (!HERO_BY_ID[selHero]) selHero = 'warden';
+  if (!HERO_BY_ID[selHero] || !Profile.isUnlocked(selHero)) selHero = 'warden';
 
   const cache = new Map();
   function setText(el, v) { if (cache.get(el) !== v) { cache.set(el, v); el.textContent = v; } }
@@ -35,9 +35,11 @@ const UI = (() => {
     grid.innerHTML = '';
     for (const h of HEROES) {
       const b = document.createElement('button');
-      b.className = 'hcard' + (h.id === selHero ? ' on' : '');
+      const locked = !Profile.isUnlocked(h.id);
+      b.className = 'hcard' + (h.id === selHero ? ' on' : '') + (locked ? ' locked' : '');
       const pc = Art.heroPortrait(h.id, 184);
       b.appendChild(pc);
+      if (locked) b.insertAdjacentHTML('beforeend', `<div class="lockTag">🔒 Lv ${Profile.HERO_UNLOCK[h.id].level}</div>`);
       b.insertAdjacentHTML('beforeend', `<div class="hn">${h.name}</div><div class="ht">${h.title}</div><span class="attr ${h.primary}">${ATTR_NAME[h.primary]}</span>`);
       b.onclick = () => { selHero = h.id; buildMenu(); Sfx.unlock(); Sfx.play('buy'); };
       grid.appendChild(b);
@@ -55,6 +57,17 @@ const UI = (() => {
     for (const b of $('diffSeg').children) b.classList.toggle('on', b.dataset.d === diff);
     for (const b of $('mapSeg').children) b.classList.toggle('on', b.dataset.m === Theme.id);
     document.body.classList.toggle('winter', Theme.id === 'xmas');
+    if (!Profile.isUnlocked(h.id)) {
+      const u = Profile.HERO_UNLOCK[h.id], can = Profile.coins >= u.coins;
+      $('heroDetail').insertAdjacentHTML('afterbegin', `<div class="unlockBox">🔒 <b>${h.name} is locked.</b> Unlocks free at <b>level ${u.level}</b> (you are level ${Profile.level}) — or unlock now:
+        <button id="btnUnlock" class="big" ${can ? '' : 'disabled'}>🪙 ${u.coins}</button>${can ? '' : `<small>You need ${u.coins - Profile.coins} more coins</small>`}</div>`);
+      $('btnUnlock').onclick = () => {
+        if (Profile.unlockHero(h.id)) { Sfx.play('levelup'); Meta.toast(`🔓 ${h.name} unlocked!`, 'good'); buildMenu(); }
+      };
+    }
+    $('btnStart').textContent = Profile.isUnlocked(h.id) ? 'Battle!' : '🔒 Locked';
+    $('btnStart').classList.toggle('lockedBtn', !Profile.isUnlocked(h.id));
+    Meta.refreshBar();
     const fig = HeroAngled.fullBody(h.id, 220, 280);
     fig.style.width = '110px'; fig.style.height = '140px';
     $('hdFig').appendChild(fig);
@@ -67,6 +80,7 @@ const UI = (() => {
     for (const b of $('mapSeg').children) b.onclick = () => { if (b.dataset.m !== Theme.id) hooks.setMap(b.dataset.m); };
     $('btnStart').onclick = () => {
       Sfx.unlock();
+      if (!Profile.isUnlocked(selHero)) { Meta.toast(`${HERO_BY_ID[selHero].name} is locked — reach level ${Profile.HERO_UNLOCK[selHero].level} or unlock with coins`, 'bad'); return; }
       try { localStorage.setItem('lb_hero', selHero); localStorage.setItem('lb_diff', diff); } catch (e) { /* ignore */ }
       goFullscreen();
       hooks.start(selHero, diff);
@@ -77,6 +91,7 @@ const UI = (() => {
     $('btnSound').onclick = () => { Sfx.setEnabled(!Sfx.enabled); updateSoundBtn(); };
     $('btnQuit').onclick = () => hooks.quit();
     $('btnAgain').onclick = () => hooks.start(selHero, diff);
+    Meta.init({ onChange: () => buildMenu() });
     $('btnMenu').onclick = () => hooks.quit();
     $('btnRotateOk').onclick = () => { $('rotate').classList.add('hidden'); rotateDismissed = true; };
     updateSoundBtn();
@@ -603,6 +618,14 @@ const UI = (() => {
       ${row('Creeps killed', p => p.stats.kills)}${row('Creeps sent', p => p.stats.sent)}${row('Final income', p => p.income)}
       ${row('Gold earned', p => U.fmt(p.stats.goldEarned))}</table>
       <div style="margin-top:6px;color:var(--muted);font-size:12px">Reached wave ${g.waveNum} · ${Math.floor(g.time / 60)}m ${Math.floor(g.time % 60)}s</div>`;
+    if (!g._rewarded) {
+      g._rewarded = true;
+      const r = Profile.matchEnd({
+        win, wave: g.waveNum, kills: a.stats.kills, sent: a.stats.sent, bosses: a.stats.bosses, casts: a.stats.casts,
+        gold: a.stats.goldEarned, primary: a.hero.def.primary, diff: g.cfg.difficulty[1] || 'normal', map: g.cfg.holiday ? 'xmas' : 'classic',
+      });
+      Meta.renderResults(r);
+    }
     $('over').classList.remove('hidden');
     Sfx.play(win ? 'levelup' : 'herodeath');
   }

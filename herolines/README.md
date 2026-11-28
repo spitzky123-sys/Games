@@ -27,6 +27,12 @@ To play anywhere, host the `herolines/` folder on any static host, for example G
 | Send bar (bottom): tap to send, long-press for creep info | |
 | 🛒 Shop (pauses the game) · 👁 view the enemy lane · pinch to zoom | B · Tab · mouse wheel |
 
+## Progression & ads
+- **Profile** (saved on the device): account level and XP, coins, daily login streak, daily quests.
+- **Locked heroes:** Thorne, Lyra and Ignis are free; Grokk, Seraphine and Vex unlock at levels 3, 6 and 10 or can be bought with coins.
+- **Rewards track** to level 30 (coins every level, heroes at milestones), **3 daily quests**, **7-day login rewards**.
+- **Rewarded ads** (optional for the player): double match coins, free coins (3/day), double daily reward, swap a quest. `js/ads.js` uses AdMob inside the Android app and a placeholder ad in the browser. See **ANDROID.md** for packaging on Google Play.
+
 ## Game systems
 - **Waves:** a creep wave arrives every 36s in both lanes. Every 5th wave is a boss. After wave 20 the waves escalate sharply so that games end (usually 15–25 minutes).
 - **Economy:** gold comes from kills and from income paid every 15s. Each send costs gold, permanently adds income and uses one stock charge; charges refill over time. Higher send tiers unlock as waves progress.
@@ -69,6 +75,9 @@ js/heroart.js    shared material/texture painting kit
 js/heroangled.js painted angled (3/4) heroes
 js/creepangled.js painted angled (3/4) creeps
 js/xmas.js       Winter Holiday theme: names, hero + creep art
+js/profile.js    player profile: level, coins, unlocks, quests, login rewards
+js/ads.js        rewarded ads (AdMob in the app, placeholder in the browser)
+js/meta.js       menu progression screens + results rewards
 js/render.js     camera, particles, spell effects, HUD-in-world
 js/audio.js      Web Audio synthesized sound effects
 js/ui.js         menus, HUD, touch controls, shop

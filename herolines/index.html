@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#120d1a">
-  <meta name="lb-build" content="2026.11.29-2">
+  <meta name="lb-build" content="2026.11.29-3">
   <title>Lanebreakers</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/style.css?v=2026.11.29-2">
+  <link rel="stylesheet" href="css/style.css?v=2026.11.29-3">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -96,6 +96,18 @@
     <div class="menuInner">
       <h1 class="title">LANEBREAKERS</h1>
       <p class="subtitle">Defend your lane. Send creeps. Break theirs.</p>
+      <div id="profileBar" class="panel">
+        <div id="pbLevel"><b id="pbLv">1</b><span>Level</span></div>
+        <div id="pbXpWrap"><div class="bar xp"><div id="pbXp"></div></div><small id="pbXpText"></small></div>
+        <div id="pbCoins">🪙 <b id="pbCoinN">0</b></div>
+        <div class="pbBtns">
+          <button id="btnDaily" class="pbBtn">🎁<span>Daily</span><i class="dot hidden" id="dotDaily"></i></button>
+          <button id="btnQuests" class="pbBtn">📜<span>Quests</span><i class="dot hidden" id="dotQuests"></i></button>
+          <button id="btnRoad" class="pbBtn">🏆<span>Rewards</span></button>
+          <button id="btnFree" class="pbBtn">📺<span id="freeLbl">Free coins</span></button>
+        </div>
+      </div>
+      <div id="menuToasts"></div>
       <div id="heroGrid"></div>
       <div id="heroDetail" class="panel"></div>
       <div class="menuRow">
@@ -110,7 +122,7 @@
         <button id="btnHow" class="ghost">How to play</button>
         <button id="btnStart" class="big">Battle!</button>
       </div>
-      <div id="buildTag">version 2026.11.29-2</div>
+      <div id="buildTag">version 2026.11.29-3</div>
     </div>
   </div>
 
@@ -126,6 +138,7 @@
         <li><b>Shop:</b> buy items (stronger tiers unlock at waves 5 and 10), potions and permanent tomes. The game pauses while the shop is open.</li>
         <li><b>Fountain:</b> standing near the fountain at your gate rapidly restores HP and mana.</li>
         <li><b>Balance:</b> greed wins games, but over‑sending leaves your hero weak. Leaks are deadly late!</li>
+        <li><b>Progress:</b> every match earns XP and coins. Level up to unlock new heroes and rewards, finish daily quests, and claim a daily login bonus. Optional ads can double your rewards.</li>
         <li><b>Keyboard:</b> WASD move · Q/W/E/R cast at cursor · 1/2 potions · B shop · Tab enemy view · Esc pause.</li>
       </ul>
       <button class="big" id="btnHowClose">Got it</button>
@@ -155,27 +168,52 @@
   <div id="over" class="screen hidden">
     <div class="panel smallPanel">
       <h1 id="overTitle">Victory</h1>
+      <div id="overRewards"></div>
+      <div class="overBtns"><button class="big" id="btnAgain">Play again</button><button class="ghost" id="btnMenu">Main menu</button></div>
       <div id="overStats"></div>
-      <button class="big" id="btnAgain">Play again</button>
-      <button class="ghost" id="btnMenu">Change hero</button>
+    </div>
+  </div>
+
+  <div id="meta" class="screen hidden">
+    <div class="panel metaPanel">
+      <div class="modalHead">
+        <h3 id="metaTitle"></h3>
+        <div class="modalGold">🪙 <b id="metaCoins">0</b></div>
+        <button class="close" id="metaClose">✕</button>
+      </div>
+      <div id="metaBody"></div>
+    </div>
+  </div>
+
+  <div id="adOverlay" class="screen hidden">
+    <div class="adBox">
+      <div class="adTag">AD · placeholder</div>
+      <div class="adArt">🎬</div>
+      <div>A rewarded video ad will play here in the Android app.<br><small>Reward: <b id="adWhat"></b></small></div>
+      <div class="adBar"><div id="adTimer"></div></div>
+      <button id="adClose" class="big">Reward in 5…</button>
+      <button id="adSkip" class="ghost">Close (no reward)</button>
     </div>
   </div>
 
   <div id="rotate" class="screen hidden"><div>↻<br>Rotate your phone to landscape for the best experience<br><button id="btnRotateOk" class="ghost">Play anyway</button></div></div>
 
-  <script src="js/data.js?v=2026.11.29-2"></script>
-  <script src="js/util.js?v=2026.11.29-2"></script>
-  <script src="js/game.js?v=2026.11.29-2"></script>
-  <script src="js/abilities.js?v=2026.11.29-2"></script>
-  <script src="js/ai.js?v=2026.11.29-2"></script>
-  <script src="js/art.js?v=2026.11.29-2"></script>
-  <script src="js/heroart.js?v=2026.11.29-2"></script>
-  <script src="js/heroangled.js?v=2026.11.29-2"></script>
-  <script src="js/creepangled.js?v=2026.11.29-2"></script>
-  <script src="js/xmas.js?v=2026.11.29-2"></script>
-  <script src="js/render.js?v=2026.11.29-2"></script>
-  <script src="js/audio.js?v=2026.11.29-2"></script>
-  <script src="js/ui.js?v=2026.11.29-2"></script>
-  <script src="js/main.js?v=2026.11.29-2"></script>
+  <script src="js/data.js?v=2026.11.29-3"></script>
+  <script src="js/util.js?v=2026.11.29-3"></script>
+  <script src="js/game.js?v=2026.11.29-3"></script>
+  <script src="js/abilities.js?v=2026.11.29-3"></script>
+  <script src="js/ai.js?v=2026.11.29-3"></script>
+  <script src="js/art.js?v=2026.11.29-3"></script>
+  <script src="js/heroart.js?v=2026.11.29-3"></script>
+  <script src="js/heroangled.js?v=2026.11.29-3"></script>
+  <script src="js/creepangled.js?v=2026.11.29-3"></script>
+  <script src="js/xmas.js?v=2026.11.29-3"></script>
+  <script src="js/profile.js?v=2026.11.29-3"></script>
+  <script src="js/ads.js?v=2026.11.29-3"></script>
+  <script src="js/meta.js?v=2026.11.29-3"></script>
+  <script src="js/render.js?v=2026.11.29-3"></script>
+  <script src="js/audio.js?v=2026.11.29-3"></script>
+  <script src="js/ui.js?v=2026.11.29-3"></script>
+  <script src="js/main.js?v=2026.11.29-3"></script>
 </body>
 </html>

@@ -373,6 +373,7 @@ class Hero extends Unit {
     this.mana -= a.mana[lv - 1];
     this.cds[i] = a.cd[lv - 1] * (1 - this.cdr);
     this.animCast = 1;
+    this.player.stats.casts++;
     this.game.emit('sfx', { name: a.id, lane: this.player.id });
     return true;
   }
@@ -644,6 +645,7 @@ class Lane {
     const p = this.player;
     p.addGold(c.bounty);
     p.stats.kills++;
+    if (c.boss) p.stats.bosses++;
     if (this.hero) this.hero.gainXp(c.xp);
     this.addText(c.x, c.y - 20, '+' + c.bounty, '#ffd84d', c.boss ? 20 : 13);
     this.addFx('death', { x: c.x, y: c.y, r: c.r, type: c.type, ang: c.facing }, c.boss ? 1.4 : 0.8);
@@ -753,7 +755,7 @@ class Player {
     this.gold = START_GOLD; this.income = START_INCOME; this.lives = START_LIVES;
     this.stock = {}; this.stockT = {};
     for (const s of SENDS) { this.stock[s.id] = s.stock; this.stockT[s.id] = 0; }
-    this.stats = { sent: 0, sentGold: 0, kills: 0, leaks: 0, goldEarned: 0 };
+    this.stats = { sent: 0, sentGold: 0, kills: 0, leaks: 0, goldEarned: 0, bosses: 0, casts: 0 };
     this.heroId = heroId;
     this.ai = null;
     this.goldMult = 1;

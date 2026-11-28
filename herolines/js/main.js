@@ -37,6 +37,8 @@
     pauseReasons.clear();
     newDemo();
     UI.showMenu();
+    Meta.refreshBar();
+    setTimeout(() => Meta.maybeShowDaily(), 600);
   }
   // switch map theme: rebuild the terrain behind a loading screen, then refresh the menu
   function setMap(id) {
@@ -72,6 +74,7 @@
       CreepAngled.prewarm();
       document.getElementById('loading').classList.add('hidden');
       requestAnimationFrame(frame);
+      setTimeout(() => Meta.maybeShowDaily(), 900);
     } catch (e) {
       window.__showBootError(e);
     }
